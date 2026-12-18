@@ -1,0 +1,13 @@
+---
+namespace: "ppzxc"
+name: "openobserve_config"
+readme: README.md
+version: 0.1.0
+authors:
+  - ppzxc
+description: OpenObserve 설정 as code 롤과 순수 Python 렌더링·계획 엔진
+license: ["GPL-3.0-or-later"]
+tags: ["monitoring"]
+repository: https://github.com/ppzxc/ansible-openobserve-config
+build_ignore:
+  - "**/__pycache__"

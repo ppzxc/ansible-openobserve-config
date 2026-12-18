@@ -1,0 +1,13 @@
+---
+# 예시 인벤토리(가명). 실제 인벤토리는 -i로 넘긴다.
+# Config는 localhost에서 실행되며 수집 로스터를 만들려고 servers 그룹을 읽는다.
+all:
+  children:
+    servers:
+      hosts:
+        host-a: {}
+        host-b: {}
+    host_agents_excluded:
+      hosts: {}
+    host_agents_backup_only:
+      hosts: {}

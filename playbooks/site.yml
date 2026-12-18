@@ -1,0 +1,3 @@
+---
+- name: Apply OpenObserve configuration as code
+  ansible.builtin.import_playbook: openobserve_config.yml

@@ -1,0 +1,132 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: secrets (gitleaks, 저장소 전체)
+        run: bash scripts/secret-scan.sh --all
+      - name: infra details (저장소 전체)
+        run: uv run python scripts/check_infra_details.py --all
+      - name: docs local links
+        run: uv run python scripts/check_doc_links.py
+      - name: 3-Way Spec
+        run: uv run python scripts/validate_specs.py
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run ansible-lint --nocolor
+      - name: shell syntax
+        run: bash -n scripts/*.sh
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck scripts/*.sh
+      - name: dependency audit
+        run: uv run pip-audit --strict
+      - name: collection build
+        run: uv run ansible-galaxy collection build --force --output-path dist collections/ansible_collections/ppzxc/openobserve_config
+      - name: ansible-test sanity
+        run: |
+          rm -rf /tmp/ansible_collections
+          mkdir -p /tmp/ansible_collections/ppzxc
+          cp -r collections/ansible_collections/ppzxc/openobserve_config /tmp/ansible_collections/ppzxc/openobserve_config
+          cd /tmp/ansible_collections/ppzxc/openobserve_config
+          "$GITHUB_WORKSPACE/.venv/bin/ansible-test" sanity --test validate-modules --python 3.12
+      - name: fast tests with coverage
+        run: |
+          uv run pytest -m "not slow" -q -n 4 --dist loadgroup \
+            --cov=collections/ansible_collections/ppzxc/openobserve_config/plugins \
+            --cov-report=term --cov-report=xml --cov-fail-under=70 \
+            --junitxml=junit-fast.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: lint-reports
+          path: |
+            coverage.xml
+            junit-fast.xml
+          retention-days: 7
+
+  vrl:
+    name: vrl CLI tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: install pinned vrl CLI
+        run: cargo install --locked --version 0.41.0 --features cli vrl
+      - name: VRL tests
+        run: uv run pytest tests/test_openobserve_vrl.py -q --junitxml=junit-vrl.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: vrl-junit
+          path: junit-vrl.xml
+          retention-days: 7
+
+  pytest:
+    name: pytest (${{ matrix.shard }}/6)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      TEST_SHARD: ${{ matrix.shard }}/6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: 버전 기록
+        run: |
+          uv run python --version
+          uv run ansible --version | head -1
+      - run: uv run pytest -n 4 --dist loadgroup --timeout=900 --durations=10 --junitxml=junit-shard-${{ matrix.shard }}.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pytest-junit-${{ matrix.shard }}
+          path: junit-shard-${{ matrix.shard }}.xml
+          retention-days: 7

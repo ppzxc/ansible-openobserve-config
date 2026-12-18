@@ -1,0 +1,8 @@
+# 인프라 상세 검사 예외(경로 glob). 공개 데이터만 적는다.
+tests/fixtures/*
+tests/golden/*
+tests/openbao_docs/*
+docs/runbooks/alerts.md
+collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/files/alert_fixtures.yml
+# FortiGate VRL 주석의 예시 장비 도메인(.corp)은 실제 호스트가 아니라 정규화 예시다.
+collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/files/vrl/fortigate_semantics.vrl

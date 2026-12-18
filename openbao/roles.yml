@@ -1,0 +1,14 @@
+# OpenBao AppRole 계약(병행 기간에는 infra-automation의 같은 이름 AppRole과 정책·읽는 경로가 같다).
+# 정책 본문 원본은 policies/*.hcl이다(정책 이름 = 파일명에서 .hcl 뺀 것).
+namespace: infra
+
+families:
+  openobserve_config:
+    policies:
+      - inventory-base
+      - inventory-assets
+      - openobserve-admin
+      - openobserve-ingest
+      - alert-notify
+      - config-openobserve-config
+    token_max_ttl: 3600

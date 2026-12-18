@@ -1,0 +1,15 @@
+---
+# ==============================================================================
+# OpenObserve 설정 as code — 컨트롤러(localhost) 전용
+# ==============================================================================
+# 실행 예시:
+#   ansible-playbook -i inventory/hosts.yml playbooks/openobserve_config.yml --check
+#   ansible-playbook -i inventory/hosts.yml playbooks/openobserve_config.yml
+# ==============================================================================
+- name: Apply OpenObserve configuration as code
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  roles:
+    - role: ppzxc.openobserve_config.openobserve_config
