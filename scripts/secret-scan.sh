@@ -37,7 +37,9 @@ else
 fi
 if [ -n "${CONTENT}" ]; then
     echo "[!] 시크릿으로 보이는 값:"
-    echo "${CONTENT}" | sed 's/\(.\{12\}\).*/\1… (가림)/'
+    while IFS= read -r line; do
+        printf '%s… (가림)\n' "${line:0:12}"
+    done <<< "${CONTENT}"
     echo "시크릿은 환경 변수로만 받습니다. 값을 지우고 다시 커밋하세요."
     exit 1
 fi

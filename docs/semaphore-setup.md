@@ -48,6 +48,10 @@
 
 ## 실행 전 확인
 
+0. **현재 설정 스냅샷(선택)**: 실제 반영 전에 현재 OpenObserve 설정을 읽기 전용으로 저장하려면 컨트롤러에서
+   `OPENOBSERVE_URL`·`OPENOBSERVE_ADMIN_USERNAME`·`OPENOBSERVE_ADMIN_PASSWORD` 환경 변수를 주고
+   `uv run python scripts/o2c_snapshot.py --output /path/to/snapshot.json`을 실행한다. 기본값은 destination의 URL·헤더를
+   가리고 파일을 `0600`으로 쓴다. 쓰기 요청은 하지 않는다.
 1. **계획 전용(Semaphore 수동 실행)**: 템플릿 실행 변수에 `{"o2c_plan_only": true}`를 넣어 실행한다.
    OpenObserve를 읽고 계획(`O2C-013`)과 관리 밖 `infra-` 알림 목록만 출력하고 `plan only: no changes were made`로
    정상 종료한다. 쓰기·합성 레코드 주입·검증은 하지 않는다.

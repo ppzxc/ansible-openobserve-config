@@ -82,23 +82,74 @@ def _same_roster_alert(name, stored, sql):
     if (
         name == UPLINK_ALERT
     ):  # the verification adds the fake devices of the cases as watched ports — only that list differs
-        pairs = lambda q: re.sub(r"AND \(\(device_id = .*\)\) GROUP BY", "AND (<pairs>) GROUP BY", q)  # noqa: E731
+
+        def pairs(q):
+            start = q.find("AND ((device_id = ")
+            if start == -1:
+                return q
+            end = q.find(")) GROUP BY", start)
+            if end == -1:
+                return q
+            return q[:start] + "AND (<pairs>)) GROUP BY" + q[end + len(")) GROUP BY") :]
+
         return pairs(stored) == pairs(sql) != stored
 
     def is_roster(q):
         return any(f"AS {col}, count(*) AS n FROM" in q for col in ("host_name", "host", "device_id", "service_name"))
 
+    identity_atom = re.compile(
+        r"(?:host|host_name|device_id) = '[^']*'|service_name = 'verify-[^']*'|lower\(body\) LIKE '[^']*'"
+    )
+
+    def strip_identity_prefix(cond):
+        text = cond.strip()
+        if text.startswith("("):
+            pos = 1
+            while pos < len(text):
+                while pos < len(text) and text[pos] == " ":
+                    pos += 1
+                if pos < len(text) and text[pos] == ")":
+                    pos += 1
+                    break
+                m = identity_atom.match(text, pos)
+                if not m:
+                    return text
+                pos = m.end()
+                while pos < len(text) and text[pos] == " ":
+                    pos += 1
+                if text.startswith("OR", pos) and (pos + 2 == len(text) or not text[pos + 2].isalnum()):
+                    pos += 2
+                    continue
+            if pos >= len(text):
+                return ""
+            if text.startswith(" AND ", pos):
+                return text[pos + 5 :]
+            return text
+        m = identity_atom.match(text)
+        if not m:
+            return text
+        pos = m.end()
+        if pos >= len(text):
+            return ""
+        if text.startswith(" AND ", pos):
+            return text[pos + 5 :]
+        return text
+
+    space_re = re.compile(r"\s+")
+
     def shape(
         q,
     ):  # the roster hosts differ; the extra condition of each branch (e.g. job = 'backup' AND success = true) must match
-        conds = (
-            re.search(
-                r"WHERE (?:(?:(?:host|host_name|device_id) = '[^']*'|service_name = 'verify-[^']*')(?: AND )?|\((?:(?:(?:host|host_name|device_id) = '[^']*'|service_name = 'verify-[^']*') OR )*(?:lower\(body\) LIKE '[^']*'(?: OR )?)*\) AND )?(.*?) HAVING",
-                b,
-            )
-            for b in q.split(" UNION ALL ")
-        )
-        return {m.group(1) if m else "" for m in conds}
+        conds = set()
+        for branch in q.split(" UNION ALL "):
+            where = branch.find("WHERE ")
+            having = branch.find(" HAVING", where + 6) if where != -1 else -1
+            if where == -1 or having == -1:
+                conds.add("")
+                continue
+            cond = branch[where + 6 : having]
+            conds.add(space_re.sub(" ", strip_identity_prefix(cond)).strip())
+        return conds
 
     return (
         is_roster(stored)
