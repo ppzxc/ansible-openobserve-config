@@ -1,0 +1,16 @@
+---
+profile: production
+exclude_paths:
+  - .venv/
+  - .bin/
+  - .cache/
+  - collections/ansible_collections/community/
+  - collections/ansible_collections/ansible/
+  - tests/fixtures/
+  - tests/golden/
+  - docs/
+skip_list:
+  - var-naming[no-role-prefix]
+  - yaml[line-length]
+  - jinja[spacing]
+offline: true

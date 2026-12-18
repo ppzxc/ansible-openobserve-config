@@ -1,0 +1,16 @@
+{
+  "body": {
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8"
+    },
+    "method": "post",
+    "name": "infra-automation-plain",
+    "output_format": "json",
+    "skip_tls_verify": false,
+    "template": "infra-automation-plain",
+    "type": "http",
+    "url": "<redacted>"
+  },
+  "kind": "destination",
+  "name": "infra-automation-plain"
+}

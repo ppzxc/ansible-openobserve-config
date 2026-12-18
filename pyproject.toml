@@ -1,0 +1,98 @@
+[project]
+name = "ansible-openobserve-config"
+version = "0.1.0"
+description = "OpenObserve 설정 as code Ansible playbook과 ppzxc.openobserve_config 컬렉션"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "ansible-core==2.21.4",
+  "jsonschema==4.26.0",
+  "PyYAML==6.0.3",
+  "pytest==9.0.3",
+  "pytest-xdist==3.8.0",
+  "pytest-timeout>=2.4,<3",
+  "ruff>=0.14,<1",
+  "mypy>=1.18,<2",
+  "types-PyYAML",
+  "types-jsonschema",
+  "ansible-lint>=25.9,<27",
+  "pytest-cov>=7.1.0",
+  "pip-audit>=2.10.1",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["collections", "scripts", "."]
+markers = [
+  "slow: ansible-playbook을 실제로 실행하는 테스트(커밋 hook은 제외, CI는 실행)",
+  "spec(id): 이 테스트가 검증하는 Spec ID(3-Way Spec 검증기가 읽는다)",
+]
+addopts = "-p no:cacheprovider --strict-markers"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["collections/ansible_collections/community", "collections/ansible_collections/ansible"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PL", "RUF"]
+ignore = [
+  "PLR2004",
+  "PLR0913",
+  "RUF001",
+  "RUF002",
+  "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLC0415", "E501"]
+# infra-automation에서 옮긴 기존 테스트의 스타일 예외(파일별로 좁힌다).
+"tests/conftest.py" = ["B905", "PLR0912", "SIM102", "UP031"]
+"tests/o2c_alert_helpers.py" = ["B023", "B905", "PLW2901", "UP031"]
+"tests/openbao_fake.py" = ["PLR0911", "PLR0912", "RUF059"]
+"tests/test_audit_watch_key_alerts.py" = ["PLW2901", "RUF005", "RUF012", "RUF015"]
+"tests/test_auth_silent_alert.py" = ["UP031"]
+"tests/test_openobserve_config.py" = ["B023", "E402", "E731", "PLR0911", "PLR0912", "PLW1510", "RUF005", "RUF012", "RUF059", "RUF100", "UP031"]
+"tests/test_openobserve_config_openbao.py" = ["PLW1510"]
+"tests/test_openobserve_render.py" = ["B007", "B023", "E731", "PLR0917", "PLW1510", "PLW2901", "RUF005", "UP031"]
+"scripts/openbao_validation.py" = ["UP031", "B905", "E501", "RUF005", "PLR0912"]
+# infra-automation에서 옮긴 기존 플러그인 코드의 스타일 예외(파일별로 좁힌다).
+"collections/ansible_collections/ppzxc/openobserve_config/plugins/module_utils/openobserve_config.py" = ["E501", "E402", "I001", "B905", "PLR0917", "PLW2901", "RUF005", "RUF007", "SIM102", "UP004", "UP031"]
+"collections/ansible_collections/ppzxc/openobserve_config/plugins/module_utils/openbao.py" = ["E501"]
+"collections/ansible_collections/ppzxc/openobserve_config/plugins/module_utils/openbao_required.py" = ["E501", "PLR0917", "UP031"]
+"collections/ansible_collections/ppzxc/openobserve_config/plugins/filter/**" = ["E501", "I001"]
+"collections/ansible_collections/ppzxc/openobserve_config/plugins/lookup/**" = ["E402", "E501"]
+"collections/ansible_collections/ppzxc/openobserve_config/plugins/modules/**" = ["E402", "E501", "B905", "SIM105", "UP001", "UP010", "UP031"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = ["collections", "scripts"]
+explicit_package_bases = true
+namespace_packages = true
+files = ["collections/ansible_collections/ppzxc/openobserve_config/plugins", "scripts"]
+exclude = ["collections/ansible_collections/(community|ansible)/"]
+
+[[tool.mypy.overrides]]
+module = ["ansible.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+  "ansible_collections.ppzxc.openobserve_config.plugins.module_utils.openobserve_config",
+]
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+disallow_any_generics = false
+check_untyped_defs = true
+warn_return_any = false
+
+[[tool.mypy.overrides]]
+module = ["openbao_validation"]
+ignore_errors = true

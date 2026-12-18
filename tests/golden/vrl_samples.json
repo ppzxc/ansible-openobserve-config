@@ -1,0 +1,69 @@
+{
+  "fortigate_semantics.vrl": [
+    {
+      "added": {
+        "device_id": "ns9003",
+        "device_name": "example_fw",
+        "event_action": "edit",
+        "fortigate_log_subtype": "system",
+        "fortigate_log_type": "event",
+        "user_name": "admin"
+      },
+      "input": {
+        "body": "date=2026-10-20 time=09:00:00 devname=\"Example_FW\" type=\"event\" subtype=\"system\" user=\"admin\" action=\"Edit\" cfgpath=\"system.admin\" status=\"success\"",
+        "host_name": "ns9001",
+        "service_name": "fortigate-syslog",
+        "severity": 0
+      }
+    }
+  ],
+  "security_semantics.vrl": [
+    {
+      "added": {
+        "event_action": "ssh_login",
+        "event_outcome": "success",
+        "source_address": "192.0.2.5",
+        "source_port": 51234,
+        "user_name": "root"
+      },
+      "input": {
+        "body": "Mar  5 10:11:12 host1 sshd[1234]: Accepted publickey for root from 192.0.2.5 port 51234 ssh2: RSA SHA256:abc",
+        "host_name": "ns9001",
+        "process_executable_name": "sshd"
+      }
+    },
+    {
+      "added": {
+        "event_action": "sudo",
+        "event_outcome": "success",
+        "process_command_line": "/usr/bin/systemctl restart nginx",
+        "user_effective_name": "root",
+        "user_name": "alice"
+      },
+      "input": {
+        "body": "Mar  5 10:11:12 host1 sudo[99]: alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx",
+        "host_name": "ns9001",
+        "process_executable_name": "sudo"
+      }
+    }
+  ],
+  "switch_syslog_semantics.vrl": [
+    {
+      "added": {
+        "cisco_facility": "SW_MATM",
+        "cisco_mnemonic": "MACFLAP_NOTIF",
+        "device_id": "ns9001",
+        "device_name": "ns9001-3560x",
+        "event_name": "SW_MATM-4-MACFLAP_NOTIF",
+        "log_syslog_severity_code": 4,
+        "log_syslog_severity_name": "warning"
+      },
+      "input": {
+        "body": "Oct 20 17:50:01 203.0.113.6 ns9001-3560X: Oct 20 17:50:00.001 KST: %SW_MATM-4-MACFLAP_NOTIF: Host 0011.2233.4455 in vlan 7 is flapping",
+        "host_name": "collector01",
+        "service_name": "switch-syslog",
+        "severity": 0
+      }
+    }
+  ]
+}

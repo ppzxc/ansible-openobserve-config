@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "가명 fixture와 golden만 허용한다"
+paths = [
+  '''tests/fixtures/.*''',
+  '''tests/golden/.*''',
+  '''uv\.lock''',
+]
