@@ -1,19 +1,29 @@
 # ansible-openobserve-config
 
-OpenObserve 설정 as code를 관리하는 Ansible playbook 프로젝트다. OpenObserve의 VRL ingest 함수, 파이프라인, 통지 대상(webhook), 알림 규칙, 알림 검증 단계를 저장소 정의 하나로 관리하고 OpenObserve API로 반영한다. 호스트에는 접속하지 않는 컨트롤러 전용 프로젝트다.
+**English** | [한국어](README.ko.md)
 
-원본은 `infra-automation` 커밋 `d0a9088e739f959d867f15377521bd55a7a8410e`이며, 분리 이유와 범위는 [ADR-0001](docs/adr/0001-split-openobserve-config-from-infra-automation.md)에 있다.
+This project is an Ansible playbook that manages OpenObserve configuration as code. One set of definitions in this repository manages these items:
 
-## 빠른 시작
+- VRL ingest functions
+- Pipelines
+- Notification destinations (webhooks)
+- Alert rules
+- The alert verification step
+
+The playbook applies these definitions through the OpenObserve API. It runs only on the controller and does not connect to target hosts.
+
+The source is commit `d0a9088e739f959d867f15377521bd55a7a8410e` of `infra-automation`. [ADR-0001](docs/adr/0001-split-openobserve-config-from-infra-automation.md) gives the reason for the split and its scope. Most of the linked documents are in Korean.
+
+## Quick start
 
 ```bash
 uv sync
 uv run ansible-galaxy collection install -r collections/requirements.yml -p collections
 ```
 
-### 로컬 모드(기본)
+### Local mode (default)
 
-`openobserve_config_openbao` 블록이 없으면 로컬 모드로 동작한다. 인증 값은 환경 변수로만 받는다.
+The playbook uses local mode when there is no `openobserve_config_openbao` block. It reads credentials only from environment variables.
 
 ```bash
 export OPENOBSERVE_ADMIN_USERNAME='cfg@example.com'
@@ -21,15 +31,24 @@ export OPENOBSERVE_ADMIN_PASSWORD='...'
 export OPENOBSERVE_INGEST_USERNAME='ingest@example.com'
 export OPENOBSERVE_INGEST_PASSWORD='...'
 export ALERT_NOTIFY_URL='https://hooks.example.test/o2/...'
-# 선택: ALERT_NOTIFY_TOKEN, ALERT_NOTIFY_AUTH_HEADER
+# Optional: ALERT_NOTIFY_TOKEN, ALERT_NOTIFY_AUTH_HEADER
 uv run ansible-playbook -i inventory/hosts.yml playbooks/openobserve_config.yml --check
 ```
 
-인벤토리 변수로 `openobserve_url`(필수), `openobserve_org`(기본 `default`), `openobserve_ca_file`(선택), `openobserve_config`(작업 설정 선택), `openobserve_assets`·`openobserve_endpoints`(호스트별 Asset/Endpoints 선택)을 준다. 예시는 `inventory/hosts.yml.example`을 본다.
+Set these values as inventory variables. See `inventory/hosts.yml.example`.
 
-### OpenBao 모드
+| Variable | Required | Value |
+|---|---|---|
+| `openobserve_url` | Yes | OpenObserve URL |
+| `openobserve_org` | No | Organization name (default `default`) |
+| `openobserve_ca_file` | No | CA file |
+| `openobserve_config` | No | Job settings |
+| `openobserve_assets` | No | Asset for each host |
+| `openobserve_endpoints` | No | Endpoints for each host |
 
-인벤토리나 실행 변수에 비밀이 아닌 `openobserve_config_openbao` 블록을 둔다. 인증은 `VAULT_ADDR`·`VAULT_ROLE_ID`·`VAULT_SECRET_ID` 환경 변수로만 받고 플레이당 한 번 로그인한다.
+### OpenBao mode
+
+Add an `openobserve_config_openbao` block to the inventory or to the run variables. Do not put secrets in this block. The playbook reads credentials only from the `VAULT_ADDR`, `VAULT_ROLE_ID`, and `VAULT_SECRET_ID` environment variables. It logs in one time for each play.
 
 ```yaml
 openobserve_config_openbao:
@@ -38,22 +57,32 @@ openobserve_config_openbao:
   # docs: {openobserve_service: inventory/services/openobserve, assets_prefix: inventory/assets}
 ```
 
-읽는 문서와 필수 키, AppRole 정책 계약은 [docs/openbao.md](docs/openbao.md)를 본다. 선택 문서 404는 빈 값, 필수 문서 누락·403·연결 오류는 OpenObserve 요청 전에 실패한다.
+[docs/openbao.md](docs/openbao.md) lists the documents, the required keys, and the AppRole policy contract.
 
-### 실행 모드
+- If an optional document returns 404, the playbook uses an empty value.
+- The playbook fails before it sends a request to OpenObserve if a required document is missing.
+- A 403 response or a connection error on any document also causes this failure.
+
+### Run modes
 
 ```bash
-# 계획만: 읽기·계획 출력(이름만)하고 쓰기 없음
+# Plan only: read, print the plan (names only), write nothing
 uv run ansible-playbook -i inventory/hosts.yml playbooks/openobserve_config.yml --check
-# 계획 전용 정상 종료(쓰기·주입·검증 없음)
+# Plan and exit successfully (no write, no injection, no verification)
 uv run ansible-playbook -i inventory/hosts.yml playbooks/openobserve_config.yml -e o2c_plan_only=true
-# 반영 + 알림 검증
+# Apply and verify the alerts
 uv run ansible-playbook -i inventory/hosts.yml playbooks/openobserve_config.yml
 ```
 
-두 번째 실행은 변경 0건이어야 한다. 모든 API 태스크는 `no_log`, 자격증명 사실은 `cacheable: false`, 출력에는 객체 이름만 나온다. 자세한 동작과 변수는 [docs/spec/openobserve_config.md](docs/spec/openobserve_config.md)를 본다.
+A second run with the same settings must report zero changes.
 
-## 품질 게이트
+- Every API task uses `no_log`.
+- Credential facts use `cacheable: false`.
+- The output shows only object names.
+
+See [docs/spec/openobserve_config.md](docs/spec/openobserve_config.md) for the behavior and the variables.
+
+## Quality gates
 
 ```bash
 uv run ansible-galaxy collection install -r collections/requirements.yml -p collections
@@ -67,39 +96,67 @@ uv run ansible-lint --nocolor
 bash -n scripts/*.sh
 uv run pip-audit --strict
 uv run ansible-galaxy collection build --force --output-path dist collections/ansible_collections/ppzxc/openobserve_config
-bash scripts/run-fast-tests.sh          # 빠른 pytest(커밋 hook)
-uv run pytest -n 4 --dist loadgroup     # 전체 pytest(PR CI)
+bash scripts/run-fast-tests.sh          # fast pytest (commit hook)
+uv run pytest -n 4 --dist loadgroup     # full pytest (PR CI)
 ```
 
-lefthook pre-commit은 같은 정적 검사와 빠른 pytest를 돌린다. 공개 저장소이므로 실제 IP·호스트명·관리번호·주소·토큰은 쓰지 않고 fixture·문서에는 가명(RFC 5737, `example.com`/`.test`)만 쓴다. VRL 테스트는 `vrl` CLI(`VRL_BIN` 또는 PATH)가 있으면 돌고 없으면 건너뛴다. CI는 전용 `vrl` job에서 `vrl` CLI 0.41.0을 고정 설치해 VRL 테스트를 따로 실행한다. PR CI는 GitHub Actions를 commit SHA로 고정하고, SHA/버전 갱신은 Dependabot이 담당한다.
+The lefthook pre-commit hook runs the same static checks and the fast pytest set.
 
-CI 구성은 정적 검사(`lint`), 고정 VRL 도구(`vrl`), 전체 pytest 6분할(`pytest`), CodeQL, Dependency Review, OpenSSF Scorecard, 야간 전체 테스트(`nightly`)로 나뉜다. 테스트 결과는 JUnit XML·커버리지 XML 아티팩트로 남는다. 보안 제보는 `SECURITY.md`, 기여·릴리스 절차는 `CONTRIBUTING.md`를 본다.
+This is a public repository. Do not write real IP addresses, host names, asset numbers, other addresses, or tokens. Use only placeholders (RFC 5737, `example.com`, `.test`) in fixtures and documents.
 
-golden 특성화 fixture는 `uv run python scripts/golden/capture_golden.py --source <infra-automation 경로>`(검증은 `--check`)로 다시 뜬다. 결과는 `tests/golden/`에 있고 원본 기준 커밋과 의도된 이탈은 `manifest.json`·ADR-0001에 있다.
+The VRL tests run when the `vrl` CLI is available (`VRL_BIN` or PATH). If not, pytest skips them. The CI `vrl` job installs `vrl` CLI 0.41.0 and runs the VRL tests separately. PR CI pins GitHub Actions to commit SHAs. Dependabot updates the SHAs and versions.
 
-## 구조
+CI has these jobs:
+
+- Static checks (`lint`)
+- Pinned VRL tool (`vrl`)
+- Full pytest in six shards (`pytest`)
+- CodeQL
+- Dependency Review
+- OpenSSF Scorecard
+- Nightly full test (`nightly`)
+
+CI saves the test results as JUnit XML and coverage XML artifacts. See `SECURITY.md` to report a security problem. See `CONTRIBUTING.md` for contribution and release procedures.
+
+Use this command to create the golden characterization fixtures again. Add `--check` to only verify them.
+
+```bash
+uv run python scripts/golden/capture_golden.py --source <path to infra-automation>
+```
+
+The results are in `tests/golden/`. `manifest.json` and ADR-0001 record the source commit and the intended deviations.
+
+## Layout
 
 ```text
-playbooks/openobserve_config.yml   진입점(localhost, 컨트롤러 전용 롤 호출)
-playbooks/site.yml, site.yml       같은 진입점을 부르는 site playbook
-inventory/hosts.yml(.example)      예시 인벤토리(가명 호스트)
+playbooks/openobserve_config.yml   entry point (localhost, calls the controller-only role)
+playbooks/site.yml, site.yml       site playbooks that call the same entry point
+inventory/hosts.yml(.example)      example inventory (placeholder hosts)
 collections/ansible_collections/ppzxc/openobserve_config/
-  roles/openobserve_config/        tasks·defaults·vars·VRL·alert_fixtures
-  plugins/module_utils/            순수 렌더링·계획·검증 로직과 OpenBao 읽기
-  plugins/filter/                  얇은 필터 어댑터
-  plugins/modules/o2c_http.py      HTTP 요청 목록 일괄 처리 모듈
-  plugins/lookup/                  OpenBao 문서 읽기 lookup
-docs/adr/0001-...                  분리 결정·범위·의도된 이탈·이벤트 계약
-docs/spec/openobserve_config.md    3-Way 스펙 표와 정의·변수·검증
-docs/openbao.md                    OpenBao 입력·AppRole 계약
-docs/semaphore-setup.md            Semaphore 템플릿·계획 확인·복구
-docs/runbooks/                     런북 링크 정책과 alerts.md 정본
-schemas/openbao/                   OpenBao 문서 스키마·대응표
-openbao/                           AppRole 정책 계약과 HCL
-scripts/                           품질 게이트·golden 캡처·OpenBao 검증
-tests/                             pytest(순수 로직, 가짜 서버 E2E, golden)
+  roles/openobserve_config/        tasks, defaults, vars, VRL, alert_fixtures
+  plugins/module_utils/            pure rendering, planning, and validation logic, OpenBao reads
+  plugins/filter/                  thin filter adapters
+  plugins/modules/o2c_http.py      module that runs a list of HTTP requests
+  plugins/lookup/                  lookup that reads OpenBao documents
+docs/adr/0001-...                  split decision, scope, deviations, event contract
+docs/spec/openobserve_config.md    3-Way spec tables, definitions, variables, verification
+docs/openbao.md                    OpenBao inputs and AppRole contract
+docs/semaphore-setup.md            Semaphore template, plan check, recovery
+docs/runbooks/                     runbook link policy and the canonical alerts.md
+schemas/openbao/                   OpenBao document schemas and index
+openbao/                           AppRole policy contract and HCL
+scripts/                           quality gates, golden capture, OpenBao checks
+tests/                             pytest (pure logic, fake-server E2E, golden)
 ```
 
-## Semaphore 템플릿
+## Semaphore template
 
-이름은 `[구성] 로그 플랫폼 설정 반영 (OpenObserve)`, 저장소는 `ansible-openobserve-config`, 인벤토리는 `servers` 그룹을 포함한 인벤토리, Environment는 기존 `openobserve_config` AppRole 정책(`VAULT_ADDR`·`VAULT_ROLE_ID`·`VAULT_SECRET_ID`)을 쓴다. 수동 실행이며 계획 전용·복구 절차는 [docs/semaphore-setup.md](docs/semaphore-setup.md)에 있다.
+| Item | Value |
+|---|---|
+| Name | `[구성] 로그 플랫폼 설정 반영 (OpenObserve)` |
+| Repository | `ansible-openobserve-config` |
+| Inventory | An inventory that contains the `servers` group |
+| Environment | The existing `openobserve_config` AppRole policy (`VAULT_ADDR`, `VAULT_ROLE_ID`, `VAULT_SECRET_ID`) |
+| Run mode | Manual |
+
+See [docs/semaphore-setup.md](docs/semaphore-setup.md) for the plan-only run and the recovery procedure.
