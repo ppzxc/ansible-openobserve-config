@@ -32,6 +32,9 @@ OpenObserve 설정 as code(`roles/openobserve_config`, `playbooks/openobserve_co
    `job=maintenance` 고정 표(`ansible-provisioning#14`), Host Agents의 `host_status_logs`(RAID·시각 동기)와
    `agents.otel.app_telemetry`, 스위치·FortiGate syslog 필드는 바꾸지 않는다.
 
+2026-12-30에 전환과 원본 삭제를 마쳐 5번의 동결은 끝났다. OpenBao AppRole·정책·스키마의 정본은 infra-automation에 남긴다
+(이 저장소에는 적용 도구가 없다).
+
 ## 의도된 이탈
 
 - **기본값의 실제 장비 목록 제거.** 원본 `o2c_switch_syslog_roster` 기본값에 있던 확인된 장비 관리번호를
