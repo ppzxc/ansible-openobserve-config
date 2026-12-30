@@ -12,7 +12,7 @@ SKIP_DIRS = {".git", ".venv", "node_modules"}
 
 
 def _iter_markdown() -> list[Path]:
-    files = [ROOT / name for name in ("README.md", "AGENTS.md", "GLOSSARY.md")]
+    files = [ROOT / name for name in ("README.md", "README.ko.md", "AGENTS.md", "GLOSSARY.md")]
     files += sorted(p for p in (ROOT / "docs").rglob("*.md"))
     return [p for p in files if p.exists()]
 
