@@ -30,7 +30,7 @@
 평문 토큰(`VAULT_TOKEN`)은 넣지 않는다. AppRole 이름·정책(`inventory-base`, `inventory-assets`,
 `openobserve-admin`, `openobserve-ingest`, `alert-notify`, `config-openobserve-config`)과 읽는 문서 경로는
 `infra-automation`이 정본이다. 계약은 [docs/openbao.md](openbao.md), `openbao/roles.yml`,
-`openbao/policies/`가 원본이다. 인증 값·비밀 문서 값은 저장소·Survey 변수에 쓰지 않는다.
+`openbao/policies/`는 이 저장소가 읽는 범위의 사본이다. 인증 값·비밀 문서 값은 저장소·Survey 변수에 쓰지 않는다.
 
 로컬 모드(OpenBao 없이 실행)는 인벤토리 변수 `openobserve_url`·`openobserve_org`·`openobserve_ca_file`·
 `openobserve_config`·`openobserve_assets`·`openobserve_endpoints`와 환경 변수
@@ -86,5 +86,5 @@
 - 실제 반영 중 실패하면 원인을 해결한 뒤 같은 템플릿을 다시 실행한다. 서버와 다른 객체만 다시 계획된다.
 - 스트림이 바뀐 알림은 같은 계획에서 DELETE 뒤 POST로 재생성된다. DELETE 뒤 POST가 실패하면 해당 알림이 서버에
   없는 상태이므로 원인 해결 뒤 재실행해 복구한다.
-- 예약 전환 뒤 문제가 생기면 기존 예약 템플릿을 다시 켜는 것을 먼저 검토하고, 두 템플릿이 같은 정의를 읽으므로
-  계획 전용 실행으로 차이를 확인한다.
+- 반영 뒤 알림 정의에 문제가 있으면 이 저장소에서 원인 커밋을 revert해 병합하고, 계획 전용 실행으로 차이를 확인한 뒤
+  다시 반영한다. 기존 infra-automation 템플릿과 플레이북은 삭제했다.
