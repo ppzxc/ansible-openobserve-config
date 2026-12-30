@@ -108,7 +108,7 @@
     | `infra-switch-cpu-high` | P2 | 5분 CPU 평균 ≥90% 10분 지속 |
     | `infra-switch-memory-pool-high` | P2 | Processor pool 사용률 ≥90% 10분 지속 |
     | `infra-switch-interface-in-errors` | P2 | Watched Port inErrors가 5분에 30건 이상 증가, 10분 지속 |
-    | `infra-switch-interface-out-errors` | P2 | Watched Port outErrors가 5분에 30건 이상 증가, 10분 지속 |
+    | `infra-switch-interface-out-errors` | P2 | `ifAlias`가 `Core:`/`Transit:`인 물리 Ethernet의 outErrors가 5분에 30 이상 증가하고 그 증가량이 outDiscards 증가량과 30 이상 차이, 10분 지속. queue drop만 늘어난 포트는 제외하고 Port-channel은 멤버 포트로 감시(#17) |
 
     포트 범위는 기존 Telegraf Watched Port와 같이 `Core:`·`Transit:` alias에 opt-in한다. 포트 트래픽/패킷 카운터는 계속 수집하지 않으므로 오류 임계는 비율이 아닌 30건/5분 시작값이며 2주 운영 데이터로 조정한다. Trap은 사용하지 않고 폴링 상태로 알린다. [런북](../runbooks/alerts.md#스위치-snmp-메트릭-알림).
 

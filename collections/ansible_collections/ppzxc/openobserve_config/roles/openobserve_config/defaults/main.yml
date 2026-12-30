@@ -2084,15 +2084,20 @@ o2c_alerts:
     severity: "P2 경고"
     severity_icon: "🟠"
     title: "스위치 핵심 포트 송신 오류 증가"
-    what: "Core 또는 Transit 포트에서 5분 동안 송신 오류 카운터가 30건 이상 증가했습니다."
-    why: "물리 계층 문제나 포트·광모듈·속도 협상 문제로 프레임이 손상되고 있을 수 있습니다."
-    action: "① 행의 포트와 송신 오류 카운터 증가 확인 ② 양쪽 장비의 CRC·input/output error와 광신호 수치 비교 ③ 케이블·광모듈·포트를 교체하거나 속도 협상 설정 확인"
+    what: "Core 또는 Transit 물리 포트의 송신 오류 카운터가 5분 동안 30 이상 증가했고, 그 증가량이 송신 폐기(discard) 카운터의 증가량과 30 이상 다릅니다. queue drop만 늘어난 포트는 알리지 않습니다."
+    why: "포트가 프레임을 정상으로 내보내지 못하고 있을 수 있습니다. 포트·광모듈·케이블 불량이나 속도·duplex 불일치가 흔한 원인입니다."
+    action: "① 행의 포트에서 show interfaces의 output errors와 total output drops 증가량 비교(같으면 queue drop이므로 부품을 교체하지 않음) ② 차이가 있으면 상대 포트의 CRC·input error와 양쪽 광신호 수치 확인 ③ 오류가 확인되면 속도·duplex 설정을 맞추거나 케이블·광모듈·포트 교체"
     runbook: "{{ o2c_runbook_base }}#switch-interface-out-errors"
-    row_template: '• {device_id} {if_name}({if_alias}): 송신 오류 증가 {value}건/5분'
-    description: "Core:/Transit: 포트의 IF-MIB ifOutErrors Counter32가 5분에 30건 이상 증가. 패킷 카운터 없이 절대 증가량 사용 (P2; 재통지 240분)"
+    row_template: '• {device_id} {if_name}({if_alias}): 송신 오류 카운터 증가 {value}/5분(기종에 따라 drop byte 포함)'
+    description: "Core:/Transit: 물리 포트의 IF-MIB ifOutErrors Counter32가 5분에 30 이상 증가하고 ifOutDiscards 증가량과 30 이상 차이. 일부 기종은 queue drop(byte)을 ifOutErrors에도 더한다. Port-channel은 멤버 포트로 감시 (P2; 재통지 240분)"
     stream: network_device_interface_out_errors
     stream_type: metrics
-    promql: "increase(network_device_interface_out_errors{if_alias=~'^(Core:|Transit:).*',if_type=~'^(6|53)$'}[5m])"
+    # errors - discards를 값으로 쓰지 않는다: errors에 discards를 넣지 않는 기종에서는 뺄셈이 실제 오류를 가린다.
+    promql: >-
+      increase(network_device_interface_out_errors{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m])
+      and (abs(increase(network_device_interface_out_errors{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m])
+      - increase(network_device_interface_out_discards{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m])) >= 30)
+    extra_streams: [network_device_interface_out_discards]
     promql_operator: ">="
     promql_value: 30
     period: 5

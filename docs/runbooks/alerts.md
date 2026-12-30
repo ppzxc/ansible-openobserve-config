@@ -851,7 +851,7 @@ Host Agents의 RAID 상태 수집기(`/usr/local/sbin/host-agents-raid-status`, 
 
 ## 스위치 SNMP 메트릭 알림
 
-Telegraf가 60초마다 Catalyst IF-MIB·CISCO-PROCESS-MIB·CISCO-MEMORY-POOL-MIB를 폴링해 OpenObserve metrics 스트림으로 보낸다. 포트 상태 경보는 SNMP Trap이 아닌 폴링 상태를 사용한다. 감시 범위는 `ifAlias`가 `Core:` 또는 `Transit:`으로 시작하고 `ifType`이 물리 Ethernet(6) 또는 Port-channel(53)인 포트다. Port-channel과 멤버 포트를 둘 다 Watched Port로 표시하면 같은 장애가 두 행으로 나타날 수 있다.
+Telegraf가 60초마다 Catalyst IF-MIB·CISCO-PROCESS-MIB·CISCO-MEMORY-POOL-MIB를 폴링해 OpenObserve metrics 스트림으로 보낸다. 포트 상태 경보는 SNMP Trap이 아닌 폴링 상태를 사용한다. 감시 범위는 `ifAlias`가 `Core:` 또는 `Transit:`으로 시작하고 `ifType`이 물리 Ethernet(6) 또는 Port-channel(53)인 포트다. Port-channel과 멤버 포트를 둘 다 Watched Port로 표시하면 같은 장애가 두 행으로 나타날 수 있다. 송신 오류 알림은 물리 포트만 보므로 Port-channel의 멤버 포트도 Watched Port로 표시해야 한다.
 
 **확인 순서**: 알림 행의 스위치·포트·alias를 확인하고 양쪽 장비에서 `show interfaces <port>`, `show interfaces counters errors`, `show logging`을 본다. 광 링크는 양 끝 SFP의 광 세기·DOM과 케이블도 확인한다. `ifAdminStatus=down` 포트는 계획된 shutdown으로 간주해 링크 장애를 알리지 않는다.
 
@@ -890,7 +890,20 @@ Watched Port의 inErrors가 5분에 30건 이상 증가하는 상태가 10분 �
 <a id="switch-interface-out-errors"></a>
 ### 🟠 스위치 핵심 포트 송신 오류 카운터 증가 (`infra-switch-interface-out-errors`)
 
-Watched Port의 outErrors가 5분에 30건 이상 증가하는 상태가 10분 지속되면 P2다. 임계는 2주 운영 데이터를 보고 조정한다. 양쪽 장비에서 output errors와 광신호를 비교한다.
+**조건**: 물리 Ethernet(`ifType` 6)인 Watched Port의 `ifOutErrors`가 5분에 30 이상 증가하고, 그 증가량이 `ifOutDiscards` 증가량과 30 이상 다른 상태가 10분 지속되면 P2다. 임계는 운영 데이터를 보고 조정한다.
+
+**discards와 비교하는 이유**: Catalyst 3850(IOS XE 3.x)은 송신 queue의 output drop을 `ifOutErrors`에도 더한다. 단위도 패킷이 아니라 byte다. 두 카운터가 같은 값만큼 늘면 queue drop일 뿐 손상된 프레임이 아니므로 알리지 않는다. `ifOutErrors`에 discards를 넣지 않는 기종도 있어, 두 값을 뺀 결과가 아니라 `ifOutErrors` 증가량을 그대로 알린다.
+
+**행의 값**: `ifOutErrors` 증가량이다. 위 기종에서 실제 오류가 나면 버려진 byte가 더해져 실제보다 큰 값이 나온다. 이 값을 오류 건수로 읽지 않는다.
+
+**확인·대응**
+1. 장비에서 `show interfaces <port>`를 몇 분 간격으로 두 번 실행해 `output errors`와 `total output drops`의 증가량을 비교한다. 위 기종에서는 두 증가량의 차이가 실제 오류다.
+2. 두 증가량이 같으면 queue drop이다. 케이블·광모듈을 교체하지 않는다. `show platform qos queue stats <port>`로 버려진 queue를 확인한다.
+3. 차이가 있으면 상대 포트의 CRC·input errors와 양쪽 광신호를 비교한다. 오류가 확인되면 속도·duplex 설정을 맞추거나 케이블·광모듈·포트를 교체한다.
+
+**Port-channel**: Port-channel 카운터는 멤버 포트의 합이라 이 알림은 멤버 포트만 본다. 감시하는 Port-channel은 멤버 포트에도 `Core:` 또는 `Transit:` 설명을 붙인다. 설명이 없는 멤버 포트의 송신 오류는 알리지 않는다.
+
+**한계**: `ifOutDiscards` 표본이 없는 포트는 비교할 수 없어 알리지 않는다. queue drop을 알리는 규칙은 없다.
 
 ## 스위치 syslog 알림 (Spec #277)
 
