@@ -10,7 +10,7 @@
 | Inventory | 운영 인벤토리(수집 로스터를 만들려면 `servers` 그룹이 있어야 한다) |
 | Environment | `openobserve_config` |
 | CLI args | 없음(수동 실행). 계획 확인은 템플릿 실행 변수에 `{"o2c_plan_only": true}`를 넣는다 |
-| 실행 방식 | 수동(병행 대조가 끝나기 전에는 스케줄을 걸지 않는다) |
+| 실행 방식 | 수동 |
 | Limit | 비움(localhost에서 실행되고 인벤토리의 `servers` 그룹을 읽는다) |
 
 | Spec | Template | Playbook | Inventory | Environment | 대상 |
@@ -29,7 +29,7 @@
 
 평문 토큰(`VAULT_TOKEN`)은 넣지 않는다. AppRole 이름·정책(`inventory-base`, `inventory-assets`,
 `openobserve-admin`, `openobserve-ingest`, `alert-notify`, `config-openobserve-config`)과 읽는 문서 경로는
-병행 기간에 `infra-automation`과 같다. 계약은 [docs/openbao.md](openbao.md), `openbao/roles.yml`,
+`infra-automation`이 정본이다. 계약은 [docs/openbao.md](openbao.md), `openbao/roles.yml`,
 `openbao/policies/`가 원본이다. 인증 값·비밀 문서 값은 저장소·Survey 변수에 쓰지 않는다.
 
 로컬 모드(OpenBao 없이 실행)는 인벤토리 변수 `openobserve_url`·`openobserve_org`·`openobserve_ca_file`·
@@ -60,6 +60,8 @@
 3. `--check`(CLI args에 `--check` 추가)도 같은 읽기·계획만 하고 쓰지 않는다.
 
 ## 병행 대조와 전환 순서
+
+전환과 원본 삭제를 마쳤다(2026-12-30). 아래는 수행한 절차의 기록이다.
 
 1. OpenBao AppRole 정책이 새 저장소가 읽는 문서 경로와 같은지 비교한다. 부족한 읽기 경로만 보완하고 불필요한
    권한은 늘리지 않는다. 인증 값은 새 저장소 전용 Environment에 `VAULT_ADDR`·`VAULT_ROLE_ID`·`VAULT_SECRET_ID`만
