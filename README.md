@@ -93,7 +93,7 @@ docs/adr/0001-...                  분리 결정·범위·의도된 이탈·이�
 docs/spec/openobserve_config.md    3-Way 스펙 표와 정의·변수·검증
 docs/openbao.md                    OpenBao 입력·AppRole 계약
 docs/semaphore-setup.md            Semaphore 템플릿·병행 대조·예약 전환
-docs/runbooks/                     런북 링크 정책과 alerts.md 사본
+docs/runbooks/                     런북 링크 정책과 alerts.md 정본
 schemas/openbao/                   OpenBao 문서 스키마·대응표
 openbao/                           AppRole 정책 계약과 HCL
 scripts/                           품질 게이트·golden 캡처·OpenBao 검증

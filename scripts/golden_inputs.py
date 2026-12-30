@@ -49,6 +49,7 @@ def golden_extra_vars(dump_path: Path, *, with_openbao_block: bool = False) -> d
         "openbao_fixture": golden_fixture(),
         "o2c_switch_syslog_roster": ["ns9001", "ns9002"],
         "o2c_switch_uplinks": [{"device": "ns9001", "port": "Gi1/0/49"}],
+        "o2c_runbook_base": "https://github.com/ppzxc/infra-automation/blob/main/docs/runbooks/alerts.md",
         "o2c_render_dump": str(dump_path),
         "o2c_verify_retries": 0,
     }

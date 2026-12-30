@@ -110,7 +110,7 @@
     | `infra-switch-interface-in-errors` | P2 | Watched Port inErrors가 5분에 30건 이상 증가, 10분 지속 |
     | `infra-switch-interface-out-errors` | P2 | Watched Port outErrors가 5분에 30건 이상 증가, 10분 지속 |
 
-    포트 범위는 기존 Telegraf Watched Port와 같이 `Core:`·`Transit:` alias에 opt-in한다. 포트 트래픽/패킷 카운터는 계속 수집하지 않으므로 오류 임계는 비율이 아닌 30건/5분 시작값이며 2주 운영 데이터로 조정한다. Trap은 사용하지 않고 폴링 상태로 알린다. [런북](../runbooks/alerts.md#스위치snmp-메트릭-알림).
+    포트 범위는 기존 Telegraf Watched Port와 같이 `Core:`·`Transit:` alias에 opt-in한다. 포트 트래픽/패킷 카운터는 계속 수집하지 않으므로 오류 임계는 비율이 아닌 30건/5분 시작값이며 2주 운영 데이터로 조정한다. Trap은 사용하지 않고 폴링 상태로 알린다. [런북](../runbooks/alerts.md#스위치-snmp-메트릭-알림).
 
     - **검증 단계**: 알림은 변환 전 모양(원문만 있는 레코드, `omit_host_field`)의 합성 레코드로 검증하고, 단위 테스트는 추가로 실로그 샘플(`tests/fixtures/fortigate_real_lines.tsv`)에 같은 SQL을 실행한다. 승인 시간 경계(9시 정각은 안, 18시 정각은 밖), 시각 없는 줄, 목록 밖 `cfgpath`, 다른 서비스의 같은 문구, 목록에 없는 장비(`off_roster`)가 발화하지 않는 케이스를 포함한다.
 

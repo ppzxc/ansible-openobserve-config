@@ -42,8 +42,8 @@ OpenObserve 설정 as code(`roles/openobserve_config`, `playbooks/openobserve_co
   기존과 같다(`docs/openbao.md`).
 - **경로와 이름.** `roles/openobserve_config` → 컬렉션 롤, `library/o2c_http.py` → 컬렉션 모듈
   `ppzxc.openobserve_config.o2c_http`, filter → 컬렉션 필터 FQCN으로 바꾼다.
-- **런북 링크.** `o2c_runbook_base` 기본값은 기존 infra-automation URL을 유지해 기존 통지 링크를 깨지 않는다
-  ([docs/runbooks/README.md](../runbooks/README.md)).
+- **런북 정본과 링크.** 런북 정본은 이 저장소의 `docs/runbooks/alerts.md`이고 `o2c_runbook_base` 기본값도 이 파일을
+  가리킨다([docs/runbooks/README.md](../runbooks/README.md)). `golden`은 원본 URL을 명시 입력해 비교한다.
 - **원본에 없는 알림.** `infra-certwarden-cycle-failure`를 추가했다. golden 비교에서 제외한다.
 - **범위 밖.** OpenObserve 서버 설치·업그레이드·스토리지·보존 설정 자체와 Host Agents 수집기 설정,
   `monitoring`의 OpenObserve 생존 타이머(health watch)는 이 저장소로 옮기지 않는다.

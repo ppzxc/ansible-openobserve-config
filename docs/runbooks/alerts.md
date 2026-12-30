@@ -1,6 +1,6 @@
 # OpenObserve 알림 런북
 
-> OpenObserve 알림(`roles/openobserve_config/defaults/main.yml`의 `o2c_alerts`)을 받았을 때의 대응 절차다. 알림 메시지의 `▶ 런북` 링크가 이 문서의 각 절로 연결된다.
+> OpenObserve 알림(`collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/defaults/main.yml`의 `o2c_alerts`)을 받았을 때의 대응 절차다. 알림 메시지의 `▶ 런북` 링크가 이 문서의 각 절로 연결된다.
 > 알림 정의와 전송 구조는 [openobserve_config.md](../spec/openobserve_config.md), 로그 필드는 [ADR-0008](../adr/0001-split-openobserve-config-from-infra-automation.md)을 본다.
 
 ## 심각도
@@ -416,7 +416,7 @@ sudo journalctl -u sshd --since "30 min ago" | grep -iE "libcrypto|buffer_get_st
 ssh -V   # OpenSSH 버전(알려진 취약 버전인지)
 ```
 
-**대응**: 출발지가 외부면 방화벽에서 막고 sshd 패키지의 보안 업데이트 여부를 확인한다. 같은 시각의 로그인 성공 기록이 있으면 그 계정을 점검한다. 문구를 늘리거나 줄이려면 `o2c_sshd_fatal_keywords`·`o2c_sshd_scanner_noise`를 바꾸고(근거는 `docs/openobserve_config.md`) `[구성] 로그 플랫폼 설정 반영 (OpenObserve)`를 다시 실행한다. 스캐너 문구가 새로 늘어 울리면 `o2c_sshd_scanner_noise`에 더한다.
+**대응**: 출발지가 외부면 방화벽에서 막고 sshd 패키지의 보안 업데이트 여부를 확인한다. 같은 시각의 로그인 성공 기록이 있으면 그 계정을 점검한다. 문구를 늘리거나 줄이려면 `o2c_sshd_fatal_keywords`·`o2c_sshd_scanner_noise`를 바꾸고(근거는 `docs/spec/openobserve_config.md`) `[구성] 로그 플랫폼 설정 반영 (OpenObserve)`를 다시 실행한다. 스캐너 문구가 새로 늘어 울리면 `o2c_sshd_scanner_noise`에 더한다.
 
 ---
 
@@ -499,7 +499,7 @@ sudo ausearch -k firewall_config -ts today -i
 <a id="audit-auth-config-change"></a>
 ## 🟠 PAM·로그인 정책 파일이 변경됨 (`infra-audit-auth-config-change`)
 
-> **기본 설정의 한계**: 서명 계정 목록 `o2c_audit_provisioning_accounts`가 비어 있으면 터미널 없이 로그인 사용자가 한 변경은 모두 정상 변경 후보(P3)로 내려간다. 같은 로그인 키로 터미널 없이 `ssh host 'sudo …'`를 실행한 공격도 이 P2가 아니라 P3로만 온다. **프로비저닝 계정을 목록에 채워 서명을 좁히는 것을 권한다**(`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`의 Extra variables `o2c_audit_provisioning_accounts`, 권고 절차는 명세 `docs/openobserve_config.md` 참조).
+> **기본 설정의 한계**: 서명 계정 목록 `o2c_audit_provisioning_accounts`가 비어 있으면 터미널 없이 로그인 사용자가 한 변경은 모두 정상 변경 후보(P3)로 내려간다. 같은 로그인 키로 터미널 없이 `ssh host 'sudo …'`를 실행한 공격도 이 P2가 아니라 P3로만 온다. **프로비저닝 계정을 목록에 채워 서명을 좁히는 것을 권한다**(`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`의 Extra variables `o2c_audit_provisioning_accounts`, 권고 절차는 명세 `docs/spec/openobserve_config.md` 참조).
 
 **조건**: auditd 감시 키 `auth_config`(`/etc/pam.d/`, `/etc/login.defs`)의 SYSCALL 기록이 5분 안에 1건 이상(재통지 `o2c_audit_watch_silence_minutes`, 기본 5분). 패키지 관리자(`rpm`·`dnf`·`yum`·`dpkg`·`apt`, `o2c_audit_package_managers`)와 계정 관리 도구(`o2c_audit_account_tools`)가 만든 변경은 뺀다. 터미널 없이 로그인 사용자 권한으로 한 변경(프로비저닝·배포 후보)은 아래 정상 변경 후보 알림(P3)이 맡는다. 그래서 한 변경에 알림이 두 번 오지 않는다. 행은 호스트·사용자(AUID)·실행 파일·대상 경로·건수·발생 시각이다.
 
@@ -515,7 +515,7 @@ sudo ausearch -k auth_config -ts today -i
 <a id="audit-container-config-change"></a>
 ## 🟠 컨테이너 런타임 설정이 변경됨 (`infra-audit-container-config-change`)
 
-> **기본 설정의 한계**: 서명 계정 목록 `o2c_audit_provisioning_accounts`가 비어 있으면 터미널 없이 로그인 사용자가 한 변경은 모두 정상 변경 후보(P3)로 내려간다. 같은 로그인 키로 터미널 없이 `ssh host 'sudo …'`를 실행한 공격도 이 P2가 아니라 P3로만 온다. **프로비저닝 계정을 목록에 채워 서명을 좁히는 것을 권한다**(`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`의 Extra variables `o2c_audit_provisioning_accounts`, 권고 절차는 명세 `docs/openobserve_config.md` 참조).
+> **기본 설정의 한계**: 서명 계정 목록 `o2c_audit_provisioning_accounts`가 비어 있으면 터미널 없이 로그인 사용자가 한 변경은 모두 정상 변경 후보(P3)로 내려간다. 같은 로그인 키로 터미널 없이 `ssh host 'sudo …'`를 실행한 공격도 이 P2가 아니라 P3로만 온다. **프로비저닝 계정을 목록에 채워 서명을 좁히는 것을 권한다**(`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`의 Extra variables `o2c_audit_provisioning_accounts`, 권고 절차는 명세 `docs/spec/openobserve_config.md` 참조).
 
 **조건**: auditd 감시 키 `container_config`(docker 데몬 설정 `/etc/docker/`와 호스트별 compose 위치)의 SYSCALL 기록이 5분 안에 1건 이상(재통지 `o2c_audit_watch_silence_minutes`, 기본 5분). 터미널 없이 로그인 사용자 권한으로 한 변경은 정상 변경 후보 알림(P3)이 맡는다.
 
@@ -531,7 +531,7 @@ sudo ausearch -k container_config -ts today -i
 <a id="audit-secret-access"></a>
 ## 🟠 지정한 비밀 파일이 열리거나 바뀜 (`infra-audit-secret-access`)
 
-> **기본 설정의 한계**: 서명 계정 목록 `o2c_audit_provisioning_accounts`가 비어 있으면 터미널 없이 로그인 사용자가 한 변경은 모두 정상 변경 후보(P3)로 내려간다. 같은 로그인 키로 터미널 없이 `ssh host 'sudo …'`를 실행한 공격도 이 P2가 아니라 P3로만 온다. **프로비저닝 계정을 목록에 채워 서명을 좁히는 것을 권한다**(`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`의 Extra variables `o2c_audit_provisioning_accounts`, 권고 절차는 명세 `docs/openobserve_config.md` 참조).
+> **기본 설정의 한계**: 서명 계정 목록 `o2c_audit_provisioning_accounts`가 비어 있으면 터미널 없이 로그인 사용자가 한 변경은 모두 정상 변경 후보(P3)로 내려간다. 같은 로그인 키로 터미널 없이 `ssh host 'sudo …'`를 실행한 공격도 이 P2가 아니라 P3로만 온다. **프로비저닝 계정을 목록에 채워 서명을 좁히는 것을 권한다**(`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`의 Extra variables `o2c_audit_provisioning_accounts`, 권고 절차는 명세 `docs/spec/openobserve_config.md` 참조).
 
 **조건**: auditd 감시 키 `secret_access`(호스트별 지정 비밀 파일, 읽기·쓰기·속성 변경 감시)의 SYSCALL 기록이 5분 안에 1건 이상(재통지 `o2c_audit_watch_silence_minutes`, 기본 5분). 다음은 뺀다. ① 파일을 열지 않고 속성만 보는 syscall(`getxattr`·`listxattr`·`readlink` 등, `o2c_audit_secret_metadata_syscalls`) ② 로그인 사용자 없이(`auid unset`) 도는 서비스 프로세스(`o2c_audit_secret_service_exes`, 기본 백업 에이전트) — 같은 바이너리를 사람이 손으로 돌리면 울린다 ③ 정상 소비자(`o2c_audit_secret_operator_exes`, 기본 compose 플러그인) ④ 제외 사용자(`o2c_audit_secret_excluded_users`, 기본 비어 있음) ⑤ 터미널 없이 로그인 사용자 권한으로 한 접근(정상 변경 후보 알림(P3)이 맡는다). 감시 대상이 없는 호스트(`audit_watch_paths` 비어 있음)에는 이 키의 기록이 없어 아무 것도 하지 않는다.
 
@@ -576,7 +576,7 @@ sudo ausearch -k secret_access -ts today -i
 
 **조건**: cron 로그의 crontab 명령 기록 `(root) REPLACE (root)`(저장) 또는 `(root) DELETE (root)`(삭제)가 5분 안에 1건 이상(재통지 5분). 목록 조회(`LIST`)·편집 시작(`BEGIN EDIT`)·예약 작업 실행(`CMD`)과 다른 계정의 crontab은 대상이 아니다.
 
-**한계**: `crontab` 명령으로 바꾼 것만 로그에 남는다. `/var/spool/cron/root`를 직접 고치면 이 로그에 없다(필요한 수집은 `docs/openobserve_config.md`의 "잡을 수 없는 신호").
+**한계**: `crontab` 명령으로 바꾼 것만 로그에 남는다. `/var/spool/cron/root`를 직접 고치면 이 로그에 없다(필요한 수집은 `docs/spec/openobserve_config.md`의 "잡을 수 없는 신호").
 
 **왜 중요한가**: root crontab은 root 권한으로 주기 실행되는 작업이라 침입자가 지속성을 심는 자리다.
 
@@ -591,7 +591,7 @@ sudo ausearch -k secret_access -ts today -i
 
 **대응**
 - 해당 서버에서 최근 패키지 업데이트(openssh, sudo, rsyslog)로 로그 형식이 바뀌었는지 확인한다.
-- OpenObserve에서 `log_parse_error = true`인 원문을 몇 줄 뽑아, 수집기 설정(`roles/monitoring/templates/otelcol-contrib.yaml.j2`)이나 VRL 함수(`roles/openobserve_config/files/vrl/`)를 고치는 PR을 낸다.
+- OpenObserve에서 `log_parse_error = true`인 원문을 몇 줄 뽑아, 수집기 설정(infra-automation의 `roles/monitoring/templates/otelcol-contrib.yaml.j2`)이나 VRL 함수(`collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/files/vrl/`)를 고치는 PR을 낸다.
 
 ---
 
@@ -906,7 +906,7 @@ Watched Port의 outErrors가 5분에 30건 이상 증가하는 상태가 10분 �
 
 **한계**: 장비 시각은 연도가 없고 시간대가 장비 설정에 달려 있어 `_timestamp`(수신 시각)가 기준이다. 장비 시각은 원문에 그대로 있다. 알림은 일부 메시지에만 생기는 필드를 쓰지 않고 `body`에서 뽑는다(그 메시지가 한 번도 오지 않은 동안 컬럼이 없어 알림이 `unknown field`로 오류가 나지 않게).
 
-**목록 갱신 절차**: 아래 목록은 모두 역할 기본 변수(`roles/openobserve_config/defaults/main.yml`)이며 Semaphore의 `[구성] 로그 플랫폼 설정 반영 (OpenObserve)` 템플릿 Environment(`-e`)나 저장소 기본값을 고쳐 반영한다. 고친 뒤 **`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`를 다시 실행**해야 알림 SQL이 바뀐다.
+**목록 갱신 절차**: 아래 목록은 모두 역할 기본 변수(`collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/defaults/main.yml`)이며 Semaphore의 `[구성] 로그 플랫폼 설정 반영 (OpenObserve)` 템플릿 Environment(`-e`)나 저장소 기본값을 고쳐 반영한다. 고친 뒤 **`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`를 다시 실행**해야 알림 SQL이 바뀐다.
 - `o2c_switch_syslog_roster`(수신 중단 감시 장비, 관리번호 목록): 새 스위치에 syslog 전송을 설정하고 로그가 `switch-syslog`로 도착하는 것을 확인한 **뒤에** 추가한다. 철거·교체한 장비는 뺀다. 전송을 설정하지 않은 장비를 넣으면 허위 알림이 온다.
 - `o2c_switch_uplinks`(업링크 포트 다운 감시, `[{device: ns0250, port: Gi1/0/49}]`): 포트는 약어(`Gi1/0/49`)와 전체 이름(`GigabitEthernet1/0/49`) 어느 쪽이든 쓴다(링크 다운 메시지는 전체 이름, MAC 플랩 메시지는 약어로 찍힌다). **목록이 비어 있으면 규칙 자체가 만들어지지 않는다.** 링크 다운은 심각도 3이라 미사용 포트 다운까지 전부 알림이 되므로 핵심 연결만 넣는다. 용어 `Watched Port`(CONTEXT.md)는 SNMP 감시(#175)의 라벨 기반 개념이며 이 로그 기반 목록과 별개다.
 - `o2c_switch_noise_events`(잡음 메시지 코드): 반복되는 의미 없는 메시지를 `FACILITY-SEVERITY-MNEMONIC`로 추가한다. 기본값은 ARP 해소 실패(`ADJ-3-RESOLVE_REQ`)다. 잡음으로 뺀 줄도 검색은 그대로 되고 수신 중단 판단에는 수신으로 센다. 설정 변경·로그인 실패·MAC 플랩 메시지 코드를 잡음에 넣으면 그 알림도 꺼지므로 넣지 않는다.
@@ -997,7 +997,7 @@ Watched Port의 outErrors가 5분에 30건 이상 증가하는 상태가 10분 �
 
 방화벽 syslog는 수신 경로를 거쳐 `security_logs`에 `service_name=fortigate-syslog`로 들어온다. 알림 6개는 스위치 알림과 같은 통지 경로·메시지 형식(등급, 무슨 일, 왜 중요, 대상, 조치, 런북 링크)을 쓴다.
 
-> **실로그 샘플로 검증됨**(검증 범위: 관리자 로그인 성공/실패, 정책·로그 설정 변경(GUI·jsconsole·ha_daemon), 로컬·포워드 트래픽(정책 0 포함), IPsec 터널 통계, UTM(ips·virus·dlp·anomaly), HA 인터페이스 실패, FSSO, 엔드포인트. 검증되지 않은 종류: HA 전환(상태 변경) 실제 줄, SSL VPN 사용자 로그인/로그아웃·로그인 실패 줄, 실제 장비가 만든 웹필터·앱제어 줄, IPv6 주소). 실장비 줄을 가짜 값으로 치환한 `tests/fixtures/fortigate_real_lines.tsv`(합성이 아닌 실장비 모양)를 알림 SQL에 넣어 발화·미발화를 확인한다. 실측으로 고친 점: 실제 바이러스 로그에는 `severity` 키가 없어 `subtype=virus`·`eventtype=infected`를 중대 탐지로 함께 센다. 로그 전송 설정 변경(`log.syslogd.*`, `log.setting`)은 기본 감시 대상이 아니다(`o2c_fortigate_policy_cfgpaths`에 더하면 알린다). 검증되지 않은 종류의 줄이 처음 들어오면 `subtype`/`action`/`status`, `cfgpath`·`user`·`time`, `logdesc`, `severity`·`attack`, `devname`을 샘플과 다시 대조하고, 다르면 알림 SQL(`roles/openobserve_config/defaults/main.yml`)과 검증 레코드(`files/alert_fixtures.yml`)를 함께 고친다.
+> **실로그 샘플로 검증됨**(검증 범위: 관리자 로그인 성공/실패, 정책·로그 설정 변경(GUI·jsconsole·ha_daemon), 로컬·포워드 트래픽(정책 0 포함), IPsec 터널 통계, UTM(ips·virus·dlp·anomaly), HA 인터페이스 실패, FSSO, 엔드포인트. 검증되지 않은 종류: HA 전환(상태 변경) 실제 줄, SSL VPN 사용자 로그인/로그아웃·로그인 실패 줄, 실제 장비가 만든 웹필터·앱제어 줄, IPv6 주소). 실장비 줄을 가짜 값으로 치환한 `tests/fixtures/fortigate_real_lines.tsv`(합성이 아닌 실장비 모양)를 알림 SQL에 넣어 발화·미발화를 확인한다. 실측으로 고친 점: 실제 바이러스 로그에는 `severity` 키가 없어 `subtype=virus`·`eventtype=infected`를 중대 탐지로 함께 센다. 로그 전송 설정 변경(`log.syslogd.*`, `log.setting`)은 기본 감시 대상이 아니다(`o2c_fortigate_policy_cfgpaths`에 더하면 알린다). 검증되지 않은 종류의 줄이 처음 들어오면 `subtype`/`action`/`status`, `cfgpath`·`user`·`time`, `logdesc`, `severity`·`attack`, `devname`을 샘플과 다시 대조하고, 다르면 알림 SQL(`collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/defaults/main.yml`)과 검증 레코드(`files/alert_fixtures.yml`)를 함께 고친다.
 
 | 알림 | 등급 | 조건 (기본값) | 재통지 |
 |---|---|---|---|
@@ -1012,7 +1012,7 @@ Watched Port의 outErrors가 5분에 30건 이상 증가하는 상태가 10분 �
 
 **공통 한계**: 알림 SQL은 `service_name`과 원문 `body`의 `key=value`만 읽는다. `security_logs`에는 첫 방화벽 줄이 들어오기 전까지 방화벽 필드(`device_id` 등) 컬럼이 없어서, 그 컬럼을 참조하면 알림 평가가 매번 오류가 나고 Config 실행(`O2C-036`)이 막히기 때문이다. 필드 추출([OpenObserve 구성](../spec/openobserve_config.md), #285)과 별개로 동작한다. 따옴표 있는 값(`subtype="ha"`)과 없는 값(`subtype=ha`)을 모두 받는다.
 
-**목록 갱신 절차**: 아래 값은 모두 역할 기본 변수(`roles/openobserve_config/defaults/main.yml`)이며 Semaphore의 `[구성] 로그 플랫폼 설정 반영 (OpenObserve)` 템플릿 Environment(`-e`)나 저장소 기본값을 고친 뒤 **`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`를 다시 실행**해야 반영된다. 잘못된 형식(장비 이름, 경로 문자, 승인 시간)은 요청 전에 실패한다.
+**목록 갱신 절차**: 아래 값은 모두 역할 기본 변수(`collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/defaults/main.yml`)이며 Semaphore의 `[구성] 로그 플랫폼 설정 반영 (OpenObserve)` 템플릿 Environment(`-e`)나 저장소 기본값을 고친 뒤 **`[구성] 로그 플랫폼 설정 반영 (OpenObserve)`를 다시 실행**해야 반영된다. 잘못된 형식(장비 이름, 경로 문자, 승인 시간)은 요청 전에 실패한다.
 - `o2c_fortigate_syslog_roster`(수신 중단 감시 장비): **기본값은 비어 있다.** 전송을 시작하기 전 장비(`ns0380`, `ns0381`, `ns0399`)를 넣으면 허위 알림이 계속 오기 때문이다. 장비가 로그를 보내기 시작하고 `security_logs`에 도착하는 것을 확인한 **뒤에** 관리번호를 더한다(사무실 `ns0399`가 먼저). IDC HA 쌍은 대기 멤버가 평소 조용하고 장애 전환 뒤에는 반대가 되므로 `ns0380+ns0381`처럼 `+`로 묶어 한 항목으로 쓴다(어느 한 멤버라도 보내면 수신 중). **hostname을 관리번호로 바꾸지 못한 장비는 관리번호가 아닌 원래 이름(`devname` 그대로, 대소문자 무관)으로도 목록에 넣을 수 있다**(예: `Example_Branch_FW`). 이 장비의 `device_id`(관리번호)를 채우려면 `o2c_fortigate_device_aliases`에 `{example_branch_fw: ns0000}`처럼 소문자 정규화한 이름 → 관리번호를 넣는다(표에 없으면 `ns`+숫자 추출). 공개 저장소라 실제 이름과 값은 저장소에 쓰지 않고 Semaphore `[구성] 로그 플랫폼 설정 반영 (OpenObserve)` 템플릿의 Environment(Extra variables)로 넣는다. 목록에 없는 장비는 로그가 없어도 알리지 않는다. 목록이 비면 규칙은 있지만 행을 돌려주지 않는다.
 - `o2c_fortigate_approved_start_hour`, `o2c_fortigate_approved_end_hour`(승인 시간, 기본 9, 18, 끝 미포함): 변경 로그 원문의 `time=`(장비 시계)을 읽는다. **장비 시간대가 운영 시간대(KST)여야 한다.** 시각이 없는 줄은 승인 시간 밖으로 본다. 요일은 구분하지 않는다.
 - `o2c_fortigate_policy_cfgpaths`, `o2c_fortigate_account_cfgpaths`(변경을 알릴 `cfgpath`): 기본은 정책(`firewall.policy`, `firewall.policy6`, `firewall.proxy-policy`)과 계정(`system.admin`, `system.accprofile`, `system.api-user`, `user.local`, `user.group`)이다.
@@ -1073,7 +1073,7 @@ Watched Port의 outErrors가 5분에 30건 이상 증가하는 상태가 10분 �
 | HA Master 전환 | 이중화 데몬 로그의 `Maxsvr Master:` 값이 하루 안에 2종류 이상 |
 | 비정상 종료 흔적 | 서비스 기동·종료 출력에 `o2c_appsec_exit_patterns` 문구 |
 | 관리 서버 기동 기록 | 관리 서버 로그에 기동 배너(`o2c_appsec_restart_phrase`) |
-| 목록 밖 오류 줄 | `[ERROR]`·`erro:`·`[crit:` 줄 중 알려진 반복 문구(`o2c_appsec_known_noise`)가 아닌 것 |
+| 목록 밖 오류 줄 | `[ERROR]`·`[erro:`·`[crit:` 줄 중 알려진 반복 문구(`o2c_appsec_known_noise`)가 아닌 것 |
 | 로그 공백 | 로스터(`o2c_appsec_hosts`) 호스트의 상시 서비스(`o2c_appsec_silent_services`)가 24시간 로그를 남기지 않음 |
 
 **왜 즉시 알림이 아닌가**: 로그 줄에 연도·시간대가 없고 레벨 표기가 일정하지 않다. 평상시에도 `WARN`(확장 패킷 오류), 클라이언트 연결 끊김(`SSL_read`·`pool sessions`)이 매일 쌓여 키워드만으로는 구분이 안 된다. 그래서 반복 문구를 제외한 대략적인 일일 요약으로 둔다. 긴급 장애의 즉시 감지는 이 알림이 맡지 않는다.
@@ -1091,7 +1091,7 @@ Watched Port의 outErrors가 5분에 30건 이상 증가하는 상태가 10분 �
 
 **왜 중요한가**: 통신은 이어지더라도 이중화가 깨져 다음 장애에서 서비스가 끊길 수 있다. 전환이 반복되면 세션이 끊긴다.
 
-**확인**: 장비 이름으로 지금 주 장비가 어느 멤버인지 본다(IDC 쌍은 멤버마다 장비 이름이 다르다). 전환 직전의 인터페이스·전원·하트비트 로그를 본다. **IDC 쌍은 secondary가 직접 로그를 보내지 못하는 수용 위험이 있으므로**([수신 런북 2절) 대기 멤버 쪽 사정은 장비 접속이나 다른 경로로 확인해야 한다.
+**확인**: 장비 이름으로 지금 주 장비가 어느 멤버인지 본다(IDC 쌍은 멤버마다 장비 이름이 다르다). 전환 직전의 인터페이스·전원·하트비트 로그를 본다. **IDC 쌍은 secondary가 직접 로그를 보내지 못하는 수용 위험이 있으므로**(수신 런북 2절) 대기 멤버 쪽 사정은 장비 접속이나 다른 경로로 확인해야 한다.
 
 **대응**: 멤버가 복구되지 않으면 교체·점검 일정을 잡는다. 계획된 작업(재부팅, 펌웨어)이면 작업 기록에 남긴다.
 
