@@ -383,7 +383,10 @@ def test_switch_metric_alerts_use_watched_interfaces_and_sustained_failure_condi
     assert "increase(network_device_interface_in_errors" in errors["query_condition"]["promql"]
     assert errors["query_condition"]["promql_condition"]["value"] == 30
     out_errors = desired.store["alert"]["infra-switch-interface-out-errors"]
-    assert "increase(network_device_interface_out_errors" in out_errors["query_condition"]["promql"]
+    ports = "{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m]"
+    errors_5m = f"increase(network_device_interface_out_errors{ports})"
+    discards_5m = f"increase(network_device_interface_out_discards{ports})"
+    assert out_errors["query_condition"]["promql"] == f"round({errors_5m} and (abs({errors_5m} - {discards_5m}) >= 30))"
     assert out_errors["query_condition"]["promql_condition"]["value"] == 30
 
 
