@@ -783,6 +783,23 @@ infra-backup-failure:
       fires: false
       records:
         - {job: maintenance, command: check, success: false}
+infra-certwarden-cycle-failure:
+  cases:
+    - name: 인증서 갱신 실패 이벤트
+      host: verify-certwarden-failed
+      fires: true
+      records:
+        - {message: "CERTWARDEN_EVENT result=failed action=renew stage=acme rc=2 domains=example.com,*.example.com"}
+    - name: 이벤트 접두어가 줄 처음이 아니면(스크립트 소스 출력) 발화하지 않는다
+      host: verify-certwarden-source
+      fires: false
+      records:
+        - {message: "  _cw_err \"CERTWARDEN_EVENT result=failed action=renew stage=acme rc=2 domains=example.com\""}
+    - name: 점유로 건너뛴 Cycle은 실패가 아니다
+      host: verify-certwarden-busy
+      fires: false
+      records:
+        - {message: "점유"}
 infra-integrity-check-failure:
   row_key: host
   host_field: host

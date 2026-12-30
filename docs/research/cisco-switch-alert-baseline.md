@@ -22,7 +22,7 @@ Prometheus 권고는 증상 중심의 조치 가능한 경보, 짧은 순간값 
 | `infra-switch-cpu-high` | 5분 평균 CPU ≥90% | P2, 10분 지속 | Cisco CPU OID의 완화된 5분 평균과 지속 조건으로 순간 부하 억제 |
 | `infra-switch-memory-pool-high` | Processor 풀 used/(used+free) ≥90% | P2, 10분 지속 | 절대 byte 수가 아닌 모델별 풀 용량 비율을 사용 |
 | `infra-switch-interface-in-errors` | Watched Port의 inErrors가 5분에 30 이상 증가 | P2, 10분 지속 | 패킷 수집 제외 조건 때문에 오류율 대신 수신 오류 건수 증가량 사용. 임계값은 2주 운영 관찰로 조정 |
-| `infra-switch-interface-out-errors` | Watched Port의 outErrors가 5분에 30 이상 증가 | P2, 10분 지속 | 송신 방향도 별도 규칙으로 감시해 양방향 오류를 모두 보존 |
+| `infra-switch-interface-out-errors` | Watched Port 중 물리 포트의 outErrors가 5분에 30 이상 증가하고 outDiscards 증가량과 30 이상 차이(#17) | P2, 10분 지속 | 송신 방향도 별도 규칙으로 감시해 양방향 오류를 모두 보존. 일부 기종은 queue drop(byte)을 outErrors에도 더하므로 drop만 늘어난 포트는 제외 |
 
 ## 의도적으로 제외한 신호
 
@@ -36,7 +36,7 @@ Prometheus 권고는 증상 중심의 조치 가능한 경보, 짧은 순간값 
 ## 운영 조건과 한계
 
 1. SNMP 무응답 로스터(`cisco_snmp_targets`)에는 Telegraf에 설정했고 실제 장애 감시가 필요한 장비를 둔다. 표본이 없어도 의도된 대상이면 포함해 P1을 받는다. 기본 `cisco_switches` 전체를 무조건 넣지 않아 수집 대상이 아닌 장비의 오탐을 피한다.
-2. 링크 다운·플랩은 `ifAlias`에 `Core:` 또는 `Transit:`가 지정된 행만 감시한다. 중복 집계를 피하기 위해 알림은 물리 Ethernet(`ifType=6`)과 논리 Port-channel(`ifType=53`)만 허용한다. Port-channel과 구성원 포트를 모두 Watched Port로 표시하면 같은 장애가 두 행으로 잡힐 수 있으므로 대시보드와 라벨링에서 한 계층만 선택한다.
+2. 링크 다운·플랩은 `ifAlias`에 `Core:` 또는 `Transit:`가 지정된 행만 감시한다. 중복 집계를 피하기 위해 알림은 물리 Ethernet(`ifType=6`)과 논리 Port-channel(`ifType=53`)만 허용한다. Port-channel과 구성원 포트를 모두 Watched Port로 표시하면 같은 장애가 두 행으로 잡힐 수 있으므로 대시보드와 라벨링에서 한 계층만 선택한다. 단 `infra-switch-interface-out-errors`는 물리 포트만 보므로 Port-channel의 송신 오류를 감시하려면 멤버 포트도 Watched Port로 표시한다(#17).
 3. 폴링 주기는 60초다. 따라서 링크 상태 경보의 관측 지연은 보통 최대 한 폴링 주기이며, SNMP 수집기·장비가 동시에 멈추면 포트 상태 경보 대신 수집 대상별 도달성 감시가 필요하다.
 4. 오류 30건/5분은 표준 보편 임계가 아니라 패킷 카운터를 추가 수집하지 않는 조건의 운영 시작값이다. Cisco 포트별 CRC/input error 기준 및 실제 트래픽 패턴을 2주간 검토하고 장비·포트별 예외가 필요하면 별도 명세로 관리한다.
 5. OpenObserve PromQL 수식은 렌더링과 문법 검증 대상이다. 실제 장비 레코드가 들어온 후 포트 라벨, OID fallback 장비, 상태 enum, 재부팅 뒤 rate 계산, 통지 행을 확인해야 적용 결과가 검증된다.

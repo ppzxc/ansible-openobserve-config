@@ -1,8 +1,8 @@
 # OpenBao 입력 계약
 
 이 저장소는 OpenBao를 **읽기 전용**으로만 쓴다. 인증 값은 Git·인벤토리에 두지 않고 Semaphore Environment의
-`VAULT_ADDR`·`VAULT_ROLE_ID`·`VAULT_SECRET_ID` 환경 변수로만 받는다. 병행 기간에는 infra-automation의
-기존 `openobserve_config` AppRole과 같은 이름·같은 정책(`inventory-base`, `inventory-assets`,
+`VAULT_ADDR`·`VAULT_ROLE_ID`·`VAULT_SECRET_ID` 환경 변수로만 받는다. AppRole·정책·스키마의 정본은 infra-automation이며,
+그곳의 `openobserve_config` AppRole과 같은 이름·같은 정책(`inventory-base`, `inventory-assets`,
 `openobserve-admin`, `openobserve-ingest`, `alert-notify`, `config-openobserve-config`)·같은 문서 경로를 쓴다.
 
 ## 읽는 문서

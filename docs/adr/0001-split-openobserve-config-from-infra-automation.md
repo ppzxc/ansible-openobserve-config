@@ -32,6 +32,9 @@ OpenObserve 설정 as code(`roles/openobserve_config`, `playbooks/openobserve_co
    `job=maintenance` 고정 표(`ansible-provisioning#14`), Host Agents의 `host_status_logs`(RAID·시각 동기)와
    `agents.otel.app_telemetry`, 스위치·FortiGate syslog 필드는 바꾸지 않는다.
 
+2026-12-30에 전환과 원본 삭제를 마쳐 5번의 동결은 끝났다. OpenBao AppRole·정책·스키마의 정본은 infra-automation에 남긴다
+(이 저장소에는 적용 도구가 없다).
+
 ## 의도된 이탈
 
 - **기본값의 실제 장비 목록 제거.** 원본 `o2c_switch_syslog_roster` 기본값에 있던 확인된 장비 관리번호를
@@ -42,8 +45,11 @@ OpenObserve 설정 as code(`roles/openobserve_config`, `playbooks/openobserve_co
   기존과 같다(`docs/openbao.md`).
 - **경로와 이름.** `roles/openobserve_config` → 컬렉션 롤, `library/o2c_http.py` → 컬렉션 모듈
   `ppzxc.openobserve_config.o2c_http`, filter → 컬렉션 필터 FQCN으로 바꾼다.
-- **런북 링크.** `o2c_runbook_base` 기본값은 기존 infra-automation URL을 유지해 기존 통지 링크를 깨지 않는다
-  ([docs/runbooks/README.md](../runbooks/README.md)).
+- **런북 정본과 링크.** 런북 정본은 이 저장소의 `docs/runbooks/alerts.md`이고 `o2c_runbook_base` 기본값도 이 파일을
+  가리킨다([docs/runbooks/README.md](../runbooks/README.md)). `golden`은 원본 URL을 명시 입력해 비교한다.
+- **원본에 없는 알림.** `infra-certwarden-cycle-failure`를 추가했다. golden 비교에서 제외한다.
+- **원본과 조건이 다른 알림.** `infra-switch-interface-out-errors`는 물리 포트만 보고 queue drop만 늘어난 포트를
+  제외한다(#17). golden 비교에서 제외한다.
 - **범위 밖.** OpenObserve 서버 설치·업그레이드·스토리지·보존 설정 자체와 Host Agents 수집기 설정,
   `monitoring`의 OpenObserve 생존 타이머(health watch)는 이 저장소로 옮기지 않는다.
 
@@ -73,4 +79,4 @@ OpenObserve 설정 as code(`roles/openobserve_config`, `playbooks/openobserve_co
 
 - 이 저장소의 테스트와 golden(`tests/golden/`, 원본 `d0a9088`)이 이전 결과를 기계적으로 고정한다.
 - 전환 전까지 두 저장소의 OpenObserve 설정은 같은 서버 상태를 가리키며, 병행 대조에서 계획 목록이 같아야 한다.
-- 전환 뒤 infra-automation의 원본 롤·필터·테스트·문서·중복 정책을 제거한다.
+- 전환 뒤 infra-automation의 원본 롤·필터·테스트·문서를 제거한다.
