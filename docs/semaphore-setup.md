@@ -13,7 +13,7 @@
 | 실행 방식 | 수동 |
 | Limit | 비움(localhost에서 실행되고 인벤토리의 `servers` 그룹을 읽는다) |
 
-| Spec | Template | Playbook | Inventory | Environment | 대상 |
+| Template | Playbook | Repository | Environment | 실행 | 대상 |
 |---|---|---|---|---|---|
 | [구성] 로그 플랫폼 설정 반영 (OpenObserve) | `playbooks/openobserve_config.yml` | `ansible-openobserve-config` | `openobserve_config` | 수동 | localhost. 수집 로스터를 만들려고 `servers` 인벤토리를 읽는다 |
 
@@ -29,8 +29,8 @@
 
 평문 토큰(`VAULT_TOKEN`)은 넣지 않는다. AppRole 이름·정책(`inventory-base`, `inventory-assets`,
 `openobserve-admin`, `openobserve-ingest`, `alert-notify`, `config-openobserve-config`)과 읽는 문서 경로는
-`infra-automation`이 정본이다. 계약은 [docs/openbao.md](openbao.md), `openbao/roles.yml`,
-`openbao/policies/`가 원본이다. 인증 값·비밀 문서 값은 저장소·Survey 변수에 쓰지 않는다.
+`infra-automation`이 정본이다. 읽기 계약은 [docs/openbao.md](openbao.md)에 있다. `openbao/roles.yml`과
+`openbao/policies/`는 이 저장소가 읽는 범위의 사본이다. 인증 값·비밀 문서 값은 저장소·Survey 변수에 쓰지 않는다.
 
 로컬 모드(OpenBao 없이 실행)는 인벤토리 변수 `openobserve_url`·`openobserve_org`·`openobserve_ca_file`·
 `openobserve_config`·`openobserve_assets`·`openobserve_endpoints`와 환경 변수
@@ -76,8 +76,7 @@
    기존 템플릿과 다르므로 운영 문서·런북·Semaphore 안내를 새 저장소를 가리키게 갱신한다.
 6. 인프라 세부 대조가 끝나면 `infra-automation`에서 `playbooks/openobserve_config.yml`,
    `roles/openobserve_config/`, `filter_plugins/openobserve_config.py`, 관련 테스트·fixture·문서(또는 이전 표시),
-   OpenBao 정책·스키마 중복 정의를 제거하고 README·ADR-0018·CONTEXT.md·docs/INDEX.md를 갱신한다. 이 삭제 전까지
-   `infra-automation`의 OpenObserve 기능은 동결한다.
+   README·ADR-0018·CONTEXT.md·docs/INDEX.md를 갱신한다. OpenBao 정책·스키마는 정본이므로 남긴다.
 7. 공개 저장소에 주소·관리번호·토큰·운영 결과가 남지 않았는지 최종 확인한다.
 
 ## 장애 시 복구
@@ -86,5 +85,6 @@
 - 실제 반영 중 실패하면 원인을 해결한 뒤 같은 템플릿을 다시 실행한다. 서버와 다른 객체만 다시 계획된다.
 - 스트림이 바뀐 알림은 같은 계획에서 DELETE 뒤 POST로 재생성된다. DELETE 뒤 POST가 실패하면 해당 알림이 서버에
   없는 상태이므로 원인 해결 뒤 재실행해 복구한다.
-- 예약 전환 뒤 문제가 생기면 기존 예약 템플릿을 다시 켜는 것을 먼저 검토하고, 두 템플릿이 같은 정의를 읽으므로
-  계획 전용 실행으로 차이를 확인한다.
+- 반영 뒤 알림 정의에 문제가 있으면 이 저장소에서 원인 커밋을 revert해 병합하고, 계획 전용 실행으로 차이를 확인한 뒤
+  다시 반영한다. 역할은 `o2c_retired_alerts`에 적은 알림만 지우므로, 원인 커밋이 추가했거나 새 이름을 붙인 알림은 그 목록에
+  더한다. 기존 infra-automation 템플릿과 플레이북은 삭제했다.

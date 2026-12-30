@@ -92,7 +92,7 @@ collections/ansible_collections/ppzxc/openobserve_config/
 docs/adr/0001-...                  분리 결정·범위·의도된 이탈·이벤트 계약
 docs/spec/openobserve_config.md    3-Way 스펙 표와 정의·변수·검증
 docs/openbao.md                    OpenBao 입력·AppRole 계약
-docs/semaphore-setup.md            Semaphore 템플릿·병행 대조·예약 전환
+docs/semaphore-setup.md            Semaphore 템플릿·계획 확인·복구
 docs/runbooks/                     런북 링크 정책과 alerts.md 정본
 schemas/openbao/                   OpenBao 문서 스키마·대응표
 openbao/                           AppRole 정책 계약과 HCL
@@ -102,4 +102,4 @@ tests/                             pytest(순수 로직, 가짜 서버 E2E, gold
 
 ## Semaphore 템플릿
 
-이름은 `[구성] 로그 플랫폼 설정 반영 (OpenObserve)`, 저장소는 `ansible-openobserve-config`, 인벤토리는 `servers` 그룹을 포함한 인벤토리, Environment는 기존 `openobserve_config` AppRole 정책(`VAULT_ADDR`·`VAULT_ROLE_ID`·`VAULT_SECRET_ID`)을 쓴다. 수동 실행이며 계획 전용·병행 대조·예약 전환 절차는 [docs/semaphore-setup.md](docs/semaphore-setup.md)에 있다.
+이름은 `[구성] 로그 플랫폼 설정 반영 (OpenObserve)`, 저장소는 `ansible-openobserve-config`, 인벤토리는 `servers` 그룹을 포함한 인벤토리, Environment는 기존 `openobserve_config` AppRole 정책(`VAULT_ADDR`·`VAULT_ROLE_ID`·`VAULT_SECRET_ID`)을 쓴다. 수동 실행이며 계획 전용·복구 절차는 [docs/semaphore-setup.md](docs/semaphore-setup.md)에 있다.

@@ -7,5 +7,5 @@
 알림을 추가하거나 조건을 바꾸면 같은 PR에서 `alerts.md`의 해당 절을 고친다. 테스트가 알림마다 런북 앵커가 있는지
 확인한다.
 
-`infra-automation`의 `docs/runbooks/alerts.md`에는 이 문서를 가리키는 안내만 남긴다. 이미 보낸 통지의 링크가 그 URL을
+`infra-automation`의 `docs/runbooks/alerts.md`는 본문과 앵커를 남기고 맨 위에 이 문서를 가리키는 안내를 둔다. 이미 보낸 통지의 링크가 그 URL을
 가리키므로 파일은 지우지 않는다.

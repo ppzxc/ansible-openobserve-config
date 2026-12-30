@@ -79,4 +79,4 @@ OpenObserve 설정 as code(`roles/openobserve_config`, `playbooks/openobserve_co
 
 - 이 저장소의 테스트와 golden(`tests/golden/`, 원본 `d0a9088`)이 이전 결과를 기계적으로 고정한다.
 - 전환 전까지 두 저장소의 OpenObserve 설정은 같은 서버 상태를 가리키며, 병행 대조에서 계획 목록이 같아야 한다.
-- 전환 뒤 infra-automation의 원본 롤·필터·테스트·문서·중복 정책을 제거한다.
+- 전환 뒤 infra-automation의 원본 롤·필터·테스트·문서를 제거한다.
