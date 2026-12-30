@@ -1409,7 +1409,7 @@ o2c_alerts:
     title: "인증서 발급·갱신 실패"
     what: "certwarden의 Cycle이 실패했습니다(CERTWARDEN_EVENT result=failed)."
     why: "인증서가 발급·갱신되지 않은 채 남으면 만료 뒤 TLS 접속이 끊깁니다."
-    action: "① 행의 호스트에서 journalctl -u pki-certwarden으로 실패 사유 확인 ② stage=acme면 /var/lib/certwarden/acme/acme.log 확인 ③ 원인을 고친 뒤 다음 Cycle 성공 확인(반복 실패는 CA 발급 제한에 걸릴 수 있음)"
+    action: "① 행의 호스트에서 journalctl -u pki-certwarden으로 실패 사유 확인 ② stage=acme면 컨테이너 볼륨의 acme.log 확인(CERTWARDEN_ACME_LOG_FILE 설정 시) ③ 원인을 고친 뒤 다음 Cycle 성공 확인(반복 실패는 CA 발급 제한에 걸릴 수 있음)"
     runbook: "https://github.com/ppzxc/ansible-openobserve-config/blob/main/docs/runbooks/alerts.md#certwarden-cycle-failure"
     row_template: '• {host_label}: {domains} · {cw_action}/{cw_stage} · {event_time}'
     description: "certwarden Cycle 실패 이벤트 (CERTWARDEN_EVENT result=failed) — Event Alert, timer 실행 출력이 journald로 들어오는 system_logs를 읽는다"

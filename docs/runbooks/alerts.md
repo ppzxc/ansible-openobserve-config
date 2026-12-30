@@ -134,19 +134,20 @@ docker logs vrrp-keepalived-1 2>&1 | grep -iE "unsafe permissions|disabling trac
 <a id="certwarden-cycle-failure"></a>
 ## 🟠 인증서 발급·갱신 실패 (`infra-certwarden-cycle-failure`)
 
-**조건**: `system_logs`에 `CERTWARDEN_EVENT result=failed`로 시작하는 줄이 5분 안에 1건 이상(Event Alert). certwarden 0.1.2부터 실패한 Cycle마다 이 줄을 남긴다. timer 실행만 잡힌다. 손으로 실행한 Cycle의 출력, `SIGKILL`로 끝난 Cycle, timer가 아예 돌지 않는 경우는 알림이 없다.
+**조건**: `system_logs`에 `CERTWARDEN_EVENT result=failed`로 시작하는 줄이 5분 안에 1건 이상(Event Alert). certwarden 0.1.2부터 실패한 Cycle마다 이 줄을 남긴다. timer 실행만 잡힌다. 다음 경우는 알림이 없다: 손으로 실행한 Cycle, `SIGKILL`로 끝난 Cycle, timer가 돌지 않음, certwarden이 시작하기 전에 `docker compose run`이 실패함(etcd·APISIX unhealthy, 이미지 pull 실패, 필수 compose 변수 누락), domain set 디렉터리가 없거나 `.env`가 없음.
 
-**행의 값**: `domains`는 대상 도메인이며 60자에서 잘린다(전체는 로그 보기). `unknown`이면 env 파일을 읽지 못한 것이다. `action`은 `issue`(발급)·`renew`(갱신)·`deployed`·`keep`, 판단 전 실패면 `unknown`이다. `stage`는 `config`·`lock`·`reconcile`·`acme`·`publish` 중 실패한 단계다.
+**행의 값**: `domains`는 대상 도메인이며 60자에서 잘린다(전체는 로그 보기). `unknown`이면 `CERTWARDEN_DOMAINS`가 비었거나 env 파일을 읽지 못한 것이다(후자는 `stage=config`). `action`은 `issue`(발급)·`renew`(갱신)·`deployed`·`keep`, 판단 전 실패면 `unknown`이다. `stage`는 `config`·`lock`·`reconcile`·`acme`·`publish` 중 실패한 단계다.
 
 **왜 중요한가**: 인증서가 갱신되지 않은 채 남으면 만료 뒤 TLS 접속이 끊긴다.
 
 **확인**
 ```bash
 journalctl -u pki-certwarden --since -12h
-# stage=acme일 때: 컨테이너 볼륨의 /var/lib/certwarden/acme/acme.log
+# stage=acme일 때 (CERTWARDEN_ACME_LOG_FILE을 설정한 경우, 배포에 쓰는 compose 인자로)
+docker compose run --rm --no-deps --entrypoint cat certwarden /var/lib/certwarden/acme/acme.log
 ```
 
-**대응**: 원인을 고친 뒤 다음 Cycle이 성공하는지 본다. finalize 뒤 다운로드에서 반복 실패하면 Let's Encrypt의 동일 이름 조합 제한(7일 5장)에 걸릴 수 있다.
+**대응**: 원인을 고친 뒤 다음 Cycle이 성공하는지 본다. `stage=lock`이면 먼저 서빙 중인 인증서의 만료일을 확인한다(`keep`은 발급이 필요 없던 실행이다). `action`이 `issue`·`renew`인데 `acme`·`lock`·`publish`에서 반복 실패하면, 발급된 인증서를 버리고 다시 발급해 Let's Encrypt의 동일 이름 조합 제한(7일 5장)에 걸릴 수 있다.
 
 <a id="app-log-errors"></a>
 ## 🟠 컨테이너 로그에 ERROR 이상 기록 (`infra-app-log-errors`)
