@@ -80,7 +80,7 @@ o2c_p1_destination: ""
 # 값 안의 개행은 OpenObserve가 `\n` 두 글자로 이스케이프해 평문에 그대로 보인다(#346 실측). 그래서 줄바꿈은 값이 아니라 이 본문에 두고, 조치는 칸({action_N})으로 나눈다.
 #   남는 칸·없는 원문 링크는 빈 줄이 된다(조치 3항목 알림은 {action_4} 칸이 런북 앞의 빈 줄 하나가 되므로 본문에는 따로 빈 줄을 두지 않는다). 단 {rows}의 행 사이 개행은 OpenObserve가 넣어 저장소에서 바꿀 수 없다.
 # 행 값({detail} 등 로그 원문)은 소스 custom.rs에서 JSON 이스케이프되는 경로(process_variable_replace → format_variable_value)로 치환되는 것으로 보이나 실서버 확인 전이다.
-o2c_runbook_base: "https://github.com/ppzxc/infra-automation/blob/main/docs/runbooks/alerts.md"
+o2c_runbook_base: "https://github.com/ppzxc/ansible-openobserve-config/blob/main/docs/runbooks/alerts.md"
 o2c_template_body: |-
   {severity_icon} [{severity}] {title}
 
@@ -1410,7 +1410,7 @@ o2c_alerts:
     what: "certwarden의 Cycle이 실패했습니다(CERTWARDEN_EVENT result=failed)."
     why: "인증서가 발급·갱신되지 않은 채 남으면 만료 뒤 TLS 접속이 끊깁니다."
     action: "① 행의 호스트에서 journalctl -u pki-certwarden으로 실패 사유 확인 ② stage=acme면 컨테이너 볼륨의 acme.log 확인(CERTWARDEN_ACME_LOG_FILE 설정 시) ③ 원인을 고친 뒤 다음 Cycle 성공 확인(반복 실패는 CA 발급 제한에 걸릴 수 있음)"
-    runbook: "https://github.com/ppzxc/ansible-openobserve-config/blob/main/docs/runbooks/alerts.md#certwarden-cycle-failure"
+    runbook: "{{ o2c_runbook_base }}#certwarden-cycle-failure"
     row_template: '• {host_label}: {domains} · {cw_action}/{cw_stage} · {event_time}'
     description: "certwarden Cycle 실패 이벤트 (CERTWARDEN_EVENT result=failed) — Event Alert, timer 실행 출력이 journald로 들어오는 system_logs를 읽는다"
     stream: system_logs
