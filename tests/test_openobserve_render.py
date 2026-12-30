@@ -248,7 +248,9 @@ def test_every_alert_is_actionable(desired):
         for key in ("title", "what", "why"):
             assert ctx[key].strip() and '"' not in ctx[key] and "\n" not in ctx[key], (name, key)
         anchor = ctx["runbook"].split("#", 1)[1]
-        assert ctx["runbook"].startswith("https://github.com/ppzxc/infra-automation/blob/main/docs/runbooks/alerts.md#")
+        # 원본에 없는 알림은 런북이 이 저장소에만 있다
+        repo = "ansible-openobserve-config" if name == "infra-certwarden-cycle-failure" else "infra-automation"
+        assert ctx["runbook"].startswith(f"https://github.com/ppzxc/{repo}/blob/main/docs/runbooks/alerts.md#")
         assert f'<a id="{anchor}"></a>' in runbook, (name, anchor)
         assert alert["row_template_type"] == "String" and alert["row_template"].startswith("• "), name
         # 행 템플릿의 {필드}는 모두 그 알림 SQL이 SELECT하는 컬럼이다

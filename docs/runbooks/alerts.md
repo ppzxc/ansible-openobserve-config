@@ -131,6 +131,23 @@ docker logs vrrp-keepalived-1 2>&1 | grep -iE "unsafe permissions|disabling trac
 
 ---
 
+<a id="certwarden-cycle-failure"></a>
+## 🟠 인증서 발급·갱신 실패 (`infra-certwarden-cycle-failure`)
+
+**조건**: `system_logs`에 `CERTWARDEN_EVENT result=failed`로 시작하는 줄이 5분 안에 1건 이상(Event Alert). certwarden 0.1.2부터 실패한 Cycle마다 이 줄을 남긴다. timer 실행만 잡힌다. 손으로 실행한 Cycle의 출력, `SIGKILL`로 끝난 Cycle, timer가 아예 돌지 않는 경우는 알림이 없다.
+
+**행의 값**: `domains`는 대상 도메인이며 60자에서 잘린다(전체는 로그 보기). `unknown`이면 env 파일을 읽지 못한 것이다. `action`은 `issue`(발급)·`renew`(갱신)·`deployed`·`keep`, 판단 전 실패면 `unknown`이다. `stage`는 `config`·`lock`·`reconcile`·`acme`·`publish` 중 실패한 단계다.
+
+**왜 중요한가**: 인증서가 갱신되지 않은 채 남으면 만료 뒤 TLS 접속이 끊긴다.
+
+**확인**
+```bash
+journalctl -u pki-certwarden --since -12h
+# stage=acme일 때: 컨테이너 볼륨의 /var/lib/certwarden/acme/acme.log
+```
+
+**대응**: 원인을 고친 뒤 다음 Cycle이 성공하는지 본다. finalize 뒤 다운로드에서 반복 실패하면 Let's Encrypt의 동일 이름 조합 제한(7일 5장)에 걸릴 수 있다.
+
 <a id="app-log-errors"></a>
 ## 🟠 컨테이너 로그에 ERROR 이상 기록 (`infra-app-log-errors`)
 
