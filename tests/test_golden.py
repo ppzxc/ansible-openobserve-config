@@ -86,8 +86,16 @@ def rendered_with_golden_inputs(tmp_path_factory):
     return json.loads(dump.read_text(encoding="utf-8"))
 
 
+# 원본에 없고 이 저장소에서 새로 만든 알림. golden은 원본 그대로 둔다.
+ADDED_AFTER_MIGRATION = {"infra-certwarden-cycle-failure"}
+# 원본에 있지만 이 저장소에서 정의를 바꾼 알림. 렌더링과 golden 양쪽에서 뺀다.
+CHANGED_AFTER_MIGRATION = {"infra-switch-interface-out-errors"}
+
+
 def test_new_render_matches_the_original_golden(rendered_with_golden_inputs):
-    assert rendered_with_golden_inputs == _load("desired.json")
+    not_compared = ADDED_AFTER_MIGRATION | CHANGED_AFTER_MIGRATION
+    migrated = [o for o in rendered_with_golden_inputs if o["name"] not in not_compared]
+    assert migrated == [o for o in _load("desired.json") if o["name"] not in CHANGED_AFTER_MIGRATION]
 
 
 def test_golden_capture_check_is_deterministic_when_the_source_repository_is_available():

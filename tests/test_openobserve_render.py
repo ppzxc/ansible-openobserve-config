@@ -248,7 +248,9 @@ def test_every_alert_is_actionable(desired):
         for key in ("title", "what", "why"):
             assert ctx[key].strip() and '"' not in ctx[key] and "\n" not in ctx[key], (name, key)
         anchor = ctx["runbook"].split("#", 1)[1]
-        assert ctx["runbook"].startswith("https://github.com/ppzxc/infra-automation/blob/main/docs/runbooks/alerts.md#")
+        assert ctx["runbook"].startswith(
+            "https://github.com/ppzxc/ansible-openobserve-config/blob/main/docs/runbooks/alerts.md#"
+        ), name
         assert f'<a id="{anchor}"></a>' in runbook, (name, anchor)
         assert alert["row_template_type"] == "String" and alert["row_template"].startswith("• "), name
         # 행 템플릿의 {필드}는 모두 그 알림 SQL이 SELECT하는 컬럼이다
@@ -381,7 +383,10 @@ def test_switch_metric_alerts_use_watched_interfaces_and_sustained_failure_condi
     assert "increase(network_device_interface_in_errors" in errors["query_condition"]["promql"]
     assert errors["query_condition"]["promql_condition"]["value"] == 30
     out_errors = desired.store["alert"]["infra-switch-interface-out-errors"]
-    assert "increase(network_device_interface_out_errors" in out_errors["query_condition"]["promql"]
+    ports = "{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m]"
+    errors_5m = f"increase(network_device_interface_out_errors{ports})"
+    discards_5m = f"increase(network_device_interface_out_discards{ports})"
+    assert out_errors["query_condition"]["promql"] == f"round({errors_5m} and (abs({errors_5m} - {discards_5m}) >= 30))"
     assert out_errors["query_condition"]["promql_condition"]["value"] == 30
 
 
@@ -1749,7 +1754,7 @@ OOM_QUERY_PLAN_LOG = (
 )
 OOM_PREVIOUS_ALERT_LOG = (
     "Oct 26 16:59:05 ns0217 bot-java[2513767]: textToAll text=🟠 [P2 경고] OOM kill로 프로세스 강제 종료 "
-    "• ns0217 (39.116.31.229): 종료된 프로세스 " + OOM_QUERY_PLAN_LOG  # infra-check: allow
+    "• ns0217 (198.51.100.229): 종료된 프로세스 " + OOM_QUERY_PLAN_LOG
 )
 
 

@@ -15,7 +15,7 @@ OpenObserve 설정 as code Ansible playbook 프로젝트다. 먼저 `GLOSSARY.md
   `uv run python scripts/validate_specs.py`.
 - **테스트 먼저/골든**: 원본 테스트와 `tests/golden/`(원본 `d0a9088`)을 기준으로 구현한다. 시각·실행 ID는 주입한다.
 - **공개 저장소**: 가명만 쓴다(RFC 5737 IP, `example.com`/`.test`, `ns9001` 같은 가명 관리번호). 시크릿·실제 주소·운영 결과를 커밋하지 않는다.
-- **원본 동결**: infra-automation의 OpenObserve 기능은 전환·대조가 끝날 때까지 바꾸지 않는다.
+- **정본**: 알림·런북은 이 저장소가 정본이다(infra-automation의 원본 기능은 삭제됐다). OpenBao AppRole·정책·스키마의 정본은 infra-automation이다.
 
 ## 명령
 

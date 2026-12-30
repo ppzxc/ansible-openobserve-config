@@ -80,7 +80,7 @@ o2c_p1_destination: ""
 # 값 안의 개행은 OpenObserve가 `\n` 두 글자로 이스케이프해 평문에 그대로 보인다(#346 실측). 그래서 줄바꿈은 값이 아니라 이 본문에 두고, 조치는 칸({action_N})으로 나눈다.
 #   남는 칸·없는 원문 링크는 빈 줄이 된다(조치 3항목 알림은 {action_4} 칸이 런북 앞의 빈 줄 하나가 되므로 본문에는 따로 빈 줄을 두지 않는다). 단 {rows}의 행 사이 개행은 OpenObserve가 넣어 저장소에서 바꿀 수 없다.
 # 행 값({detail} 등 로그 원문)은 소스 custom.rs에서 JSON 이스케이프되는 경로(process_variable_replace → format_variable_value)로 치환되는 것으로 보이나 실서버 확인 전이다.
-o2c_runbook_base: "https://github.com/ppzxc/infra-automation/blob/main/docs/runbooks/alerts.md"
+o2c_runbook_base: "https://github.com/ppzxc/ansible-openobserve-config/blob/main/docs/runbooks/alerts.md"
 o2c_template_body: |-
   {severity_icon} [{severity}] {title}
 
@@ -1403,6 +1403,29 @@ o2c_alerts:
     period: 5
     frequency: 1
     silence: 5
+  - name: infra-certwarden-cycle-failure
+    severity: "P2 경고"
+    severity_icon: "🟠"
+    title: "인증서 발급·갱신 실패"
+    what: "certwarden의 Cycle이 실패했습니다(CERTWARDEN_EVENT result=failed)."
+    why: "인증서가 발급·갱신되지 않은 채 남으면 만료 뒤 TLS 접속이 끊깁니다."
+    action: "① 행의 호스트에서 journalctl -u pki-certwarden으로 실패 사유 확인 ② stage=acme면 컨테이너 볼륨의 acme.log 확인(CERTWARDEN_ACME_LOG_FILE 설정 시) ③ 원인을 고친 뒤 다음 Cycle 성공 확인(반복 실패는 CA 발급 제한에 걸릴 수 있음)"
+    runbook: "{{ o2c_runbook_base }}#certwarden-cycle-failure"
+    row_template: '• {host_label}: {domains} · {cw_action}/{cw_stage} · {event_time}'
+    description: "certwarden Cycle 실패 이벤트 (CERTWARDEN_EVENT result=failed) — Event Alert, timer 실행 출력이 journald로 들어오는 system_logs를 읽는다"
+    stream: system_logs
+    sql: >-
+      SELECT host_name,
+      substr(regexp_replace(message, '^.* domains=(.*)$', '\1'), 1, 60) AS domains,
+      substr(regexp_replace(message, '^.* action=([a-z]+) .*$', '\1'), 1, 20) AS cw_action,
+      substr(regexp_replace(message, '^.* stage=([a-z]+) .*$', '\1'), 1, 20) AS cw_stage,
+      count(*) AS failures, {{ o2c_event_time_sql }}, {{ o2c_host_label_sql }} FROM "system_logs"
+      WHERE message LIKE 'CERTWARDEN_EVENT result=failed %'
+      GROUP BY host_name, domains, cw_action, cw_stage
+      ORDER BY failures DESC
+    period: 5
+    frequency: 1
+    silence: 5
   - name: infra-integrity-check-failure
     severity: "P2 경고"
     severity_icon: "🟠"
@@ -2061,15 +2084,20 @@ o2c_alerts:
     severity: "P2 경고"
     severity_icon: "🟠"
     title: "스위치 핵심 포트 송신 오류 증가"
-    what: "Core 또는 Transit 포트에서 5분 동안 송신 오류 카운터가 30건 이상 증가했습니다."
-    why: "물리 계층 문제나 포트·광모듈·속도 협상 문제로 프레임이 손상되고 있을 수 있습니다."
-    action: "① 행의 포트와 송신 오류 카운터 증가 확인 ② 양쪽 장비의 CRC·input/output error와 광신호 수치 비교 ③ 케이블·광모듈·포트를 교체하거나 속도 협상 설정 확인"
+    what: "Core 또는 Transit 물리 포트의 송신 오류 카운터가 5분 동안 30 이상 증가했고, 그 증가량이 송신 폐기(discard) 카운터의 증가량과 30 이상 다릅니다. queue drop만 늘어난 포트는 알리지 않습니다."
+    why: "포트가 프레임을 정상으로 내보내지 못하고 있을 수 있습니다. 포트·광모듈·케이블 불량이나 속도·duplex 불일치가 흔한 원인입니다."
+    action: "① 행의 포트에서 show interfaces의 output errors와 total output drops 증가량 비교(같으면 queue drop이므로 부품을 교체하지 않음) ② 차이가 있으면 상대 포트의 CRC·input error와 양쪽 광신호 수치 확인 ③ 오류가 확인되면 속도·duplex 설정을 맞추거나 케이블·광모듈·포트 교체"
     runbook: "{{ o2c_runbook_base }}#switch-interface-out-errors"
-    row_template: '• {device_id} {if_name}({if_alias}): 송신 오류 증가 {value}건/5분'
-    description: "Core:/Transit: 포트의 IF-MIB ifOutErrors Counter32가 5분에 30건 이상 증가. 패킷 카운터 없이 절대 증가량 사용 (P2; 재통지 240분)"
+    row_template: '• {device_id} {if_name}({if_alias}): 송신 오류 카운터 증가 {value}/5분(기종에 따라 drop byte 포함)'
+    description: "Core:/Transit: 물리 포트의 IF-MIB ifOutErrors Counter32가 5분에 30 이상 증가하고 ifOutDiscards 증가량과 30 이상 차이. 일부 기종은 queue drop(byte)을 ifOutErrors에도 더한다. Port-channel은 멤버 포트로 감시 (P2; 재통지 240분)"
     stream: network_device_interface_out_errors
     stream_type: metrics
-    promql: "increase(network_device_interface_out_errors{if_alias=~'^(Core:|Transit:).*',if_type=~'^(6|53)$'}[5m])"
+    # errors - discards를 값으로 쓰지 않는다: errors에 discards를 넣지 않는 기종에서는 뺄셈이 실제 오류를 가린다.
+    promql: >-
+      increase(network_device_interface_out_errors{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m])
+      and (abs(increase(network_device_interface_out_errors{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m])
+      - increase(network_device_interface_out_discards{if_alias=~'^(Core:|Transit:).*',if_type='6'}[5m])) >= 30)
+    extra_streams: [network_device_interface_out_discards]
     promql_operator: ">="
     promql_value: 30
     period: 5

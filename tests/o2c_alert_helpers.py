@@ -39,6 +39,7 @@ EXPECTED_ALERTS = {
     "infra-auth-silent-p1",  # 인증 로그 수집 중단(#390, #455)
     "infra-backup-failure",
     "infra-integrity-check-failure",
+    "infra-certwarden-cycle-failure",
     "infra-backup-missing",
     "infra-maintenance-missing",
     "infra-app-log-errors",
@@ -416,6 +417,8 @@ LONGEST_TEXT.update(
     {"login_user": "u" * 16, "program": "p" * 14, "file_path": "…" + "f" * 39, "watch_key": "컨테이너"}
 )  # Audit Watch Key 알림(#419): SQL이 자르는 길이
 
+LONGEST_TEXT.update({"domains": "d" * 60, "cw_action": "deployed", "cw_stage": "reconcile"})  # certwarden 알림
+
 TEXT_VALUE = "x" * 40  # 그 밖의 자유 문장 필드(명령·경로·이벤트 이름 등)의 현실적으로 긴 값
 
 
@@ -453,6 +456,11 @@ SYSTEM_TIME_CASES = {  # alert -> (stream, record fields, expected row without t
         "system_logs",
         [dict(body="blk_update_request: I/O error, dev sda")],
         "• ns0272: 오류 패턴 {n}건",
+    ),
+    "infra-certwarden-cycle-failure": (
+        "system_logs",
+        [dict(message="CERTWARDEN_EVENT result=failed action=issue stage=acme rc=2 domains=example.com,*.example.com")],
+        "• ns0272: example.com,*.example.com · issue/acme",
     ),
     "infra-app-log-errors": (
         "app_logs",
