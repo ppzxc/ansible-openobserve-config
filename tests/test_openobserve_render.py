@@ -1754,7 +1754,7 @@ OOM_QUERY_PLAN_LOG = (
 )
 OOM_PREVIOUS_ALERT_LOG = (
     "Oct 26 16:59:05 ns0217 bot-java[2513767]: textToAll text=🟠 [P2 경고] OOM kill로 프로세스 강제 종료 "
-    "• ns0217 (39.116.31.229): 종료된 프로세스 " + OOM_QUERY_PLAN_LOG  # infra-check: allow
+    "• ns0217 (198.51.100.229): 종료된 프로세스 " + OOM_QUERY_PLAN_LOG
 )
 
 

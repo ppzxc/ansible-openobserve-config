@@ -1,7 +1,7 @@
 # OpenObserve 알림 런북
 
 > OpenObserve 알림(`collections/ansible_collections/ppzxc/openobserve_config/roles/openobserve_config/defaults/main.yml`의 `o2c_alerts`)을 받았을 때의 대응 절차다. 알림 메시지의 `▶ 런북` 링크가 이 문서의 각 절로 연결된다.
-> 알림 정의와 전송 구조는 [openobserve_config.md](../spec/openobserve_config.md), 로그 필드는 [ADR-0008](../adr/0001-split-openobserve-config-from-infra-automation.md)을 본다.
+> 알림 정의와 전송 구조는 [openobserve_config.md](../spec/openobserve_config.md), 로그 필드는 [ADR-0001](../adr/0001-split-openobserve-config-from-infra-automation.md)을 본다.
 
 ## 심각도
 
